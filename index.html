@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PS4 Desk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Older WebKit ignores the iframe referrerpolicy attribute; this covers it. -->
+<meta name="referrer" content="no-referrer">
+<!-- Only directives that do not need a fallback: no plugins, no <base> tricks, no form posts out of the shell. -->
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
+<style>
+/* PS4 Desk - styles. Old-WebKit friendly: no CSS variables, no grid, -webkit- prefixes on flexbox. */
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000}
+body{font-family:"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;font-size:16px;color:#e6e9ee;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+input,textarea,pre,.sel-text{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+.hidden{display:none !important}
+.muted{color:#9aa4b2}
+.pad{padding:12px}
+.ico{display:inline-block;line-height:0}
+.ico svg{width:100%;height:100%;display:block}
+
+/* ---------- root, wallpapers ---------- */
+#pd-root{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;background:#0b1d3a}
+#pd-root.wp-0{background:#0b1d3a;background-image:-webkit-linear-gradient(135deg,#0b1d3a 0%,#174a8c 55%,#2f81f7 100%);background-image:linear-gradient(135deg,#0b1d3a 0%,#174a8c 55%,#2f81f7 100%)}
+#pd-root.wp-1{background:#2a1450;background-image:-webkit-linear-gradient(135deg,#2a1450 0%,#5b2a86 50%,#16a085 100%);background-image:linear-gradient(135deg,#2a1450 0%,#5b2a86 50%,#16a085 100%)}
+#pd-root.wp-2{background:#15181d;background-image:-webkit-linear-gradient(135deg,#0f1114 0%,#252a33 60%,#3a424f 100%);background-image:linear-gradient(135deg,#0f1114 0%,#252a33 60%,#3a424f 100%)}
+#pd-root.dragging iframe{pointer-events:none}
+
+/* ---------- desktop + icons ---------- */
+#pd-desktop{position:absolute;top:0;left:0;right:0;bottom:56px;overflow:hidden}
+#pd-icons{position:absolute;top:0;left:0;right:0;bottom:0}
+.icon{position:absolute;width:92px;height:108px;padding:8px 4px;text-align:center;color:#fff;border:1px solid transparent;border-radius:6px;cursor:default;outline:none}
+.icon:hover{background:rgba(255,255,255,.12)}
+.icon.sel{background:rgba(255,255,255,.2)}
+.icon:focus{border-color:rgba(255,255,255,.7)}
+.icon-img{width:56px;height:56px;margin:0 auto 6px;display:block}
+.icon-label{font-size:14px;line-height:17px;text-shadow:0 1px 3px rgba(0,0,0,.8);overflow:hidden;max-height:34px}
+
+/* ---------- windows ---------- */
+.win{position:absolute;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#1c2028;border:1px solid #333b48;border-radius:8px;box-shadow:0 10px 36px rgba(0,0,0,.5);overflow:hidden}
+.win.focused{box-shadow:0 14px 48px rgba(0,0,0,.65)}
+.win.max{border-radius:0;border-width:0}
+.win.min{display:none}
+.win-bar{height:38px;min-height:38px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#232831;border-bottom:2px solid #232831;cursor:default}
+.win-ico{width:20px;height:20px;margin:0 8px 0 10px}
+.win-title-text{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#aab3c0}
+.win.focused .win-title-text{color:#fff}
+.win-spacer{-webkit-flex:1;flex:1}
+.win-btn{width:46px;height:36px;border:0;background:transparent;padding:9px 13px;color:#c9d0da;outline:none}
+.win-btn:hover{background:rgba(255,255,255,.1)}
+.win-btn.win-close:hover{background:#d13438;color:#fff}
+.win-btn .ico,.win-btn svg{width:100%;height:100%}
+.win-body{-webkit-flex:1;flex:1;position:relative;overflow:auto;background:#1c2028;min-height:0}
+.rh{position:absolute;z-index:5}
+.rh-e{top:0;right:-3px;width:8px;bottom:8px;cursor:ew-resize}
+.rh-s{left:0;right:8px;bottom:-3px;height:8px;cursor:ns-resize}
+.rh-se{right:-3px;bottom:-3px;width:16px;height:16px;cursor:nwse-resize}
+.ext-frame{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#10141a}
+
+/* ---------- taskbar ---------- */
+#pd-taskbar{position:absolute;left:0;right:0;bottom:0;height:56px;display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;background:rgba(17,19,25,.97);border-top:1px solid #2b323d;z-index:9000}
+.tb-start{width:60px;border:0;background:transparent;color:#fff;padding:15px 18px;outline:none}
+.tb-start.on{background:rgba(255,255,255,.12)}
+.tb-start .ico,.tb-start svg{width:100%;height:100%}
+.tb-launch{display:-webkit-flex;display:flex}
+.tb-pin{width:52px;border:0;background:transparent;padding:11px 12px;outline:none}
+.tb-pin:hover,.tb-win:hover{background:rgba(255,255,255,.1)}
+.tb-ico{width:30px;height:30px;display:block}
+.tb-wins{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;overflow:hidden;min-width:0}
+.tb-win{position:relative;width:196px;min-width:60px;border:0;background:transparent;padding:0 12px 0 10px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;text-align:left;outline:none;color:#dfe5ee;-webkit-flex-shrink:1;flex-shrink:1}
+.tb-win .tb-ico{width:24px;height:24px;margin-right:9px;-webkit-flex-shrink:0;flex-shrink:0}
+.tb-text{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-bar{position:absolute;left:8px;right:8px;bottom:0;height:3px;background:#6b7788;border-radius:2px}
+.tb-win.minimized{opacity:.7}
+.tb-win.active{background:rgba(255,255,255,.14)}
+.tray{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 12px}
+.tray-ico{width:22px;height:22px;margin-right:14px;color:#dfe5ee}
+.tray-ico.off{color:#e0645a;opacity:.7}
+.clock{text-align:right;line-height:1.2;min-width:78px}
+.clock-time{font-size:15px}
+.clock-date{font-size:12px;color:#aab3c0}
+.safe-badge{display:none;align-self:center;margin-right:10px;padding:3px 8px;border-radius:4px;background:#d9a22b;color:#1b1400;font-size:11px;font-weight:700;letter-spacing:.5px}
+
+/* ---------- start menu ---------- */
+#pd-start{position:absolute;left:0;bottom:56px;width:640px;height:640px;max-height:calc(100% - 64px);display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:rgba(24,27,34,.98);border:1px solid #333b48;border-bottom:0;border-radius:8px 8px 0 0;box-shadow:0 -8px 36px rgba(0,0,0,.5);z-index:9100}
+.st-searchbar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:14px 16px 8px}
+.st-sico{width:20px;height:20px;margin-right:10px;color:#9aa4b2}
+.st-input{-webkit-flex:1;flex:1}
+.st-body{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;min-height:0}
+.st-col{padding:6px 10px 10px;overflow:auto}
+.st-apps{width:46%;border-right:1px solid #2b323d}
+.st-pinned{-webkit-flex:1;flex:1}
+.st-h{font-size:13px;color:#9aa4b2;margin:6px 6px 8px;text-transform:uppercase;letter-spacing:.6px}
+.st-item{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:100%;border:0;background:transparent;padding:8px 10px;border-radius:6px;text-align:left;outline:none}
+.st-ico{width:28px;height:28px;margin-right:12px}
+.tile{display:inline-block;width:104px;height:96px;margin:0 8px 8px 0;border:0;border-radius:8px;background:#2a303b;color:#fff;text-align:center;padding:12px 6px;vertical-align:top;outline:none}
+.tile:hover{background:#363e4c}
+.tile-ico{width:40px;height:40px;display:block;margin:0 auto 8px}
+.tile span:last-child{font-size:13px}
+.st-foot{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.25);border-top:1px solid #2b323d}
+.st-user{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;border:0;background:transparent;padding:6px 12px 6px 8px;border-radius:6px;outline:none}
+.st-uico{width:26px;height:26px;margin-right:10px}
+.st-power{width:42px;height:42px;border:0;background:transparent;border-radius:6px;padding:9px;outline:none}
+.st-power:hover{background:rgba(255,255,255,.12)}
+.st-power .ico,.st-power svg{width:100%;height:100%}
+
+/* ---------- menus, dialogs, toasts ---------- */
+#pd-menu{position:absolute;min-width:200px;padding:5px 0;background:#252a33;border:1px solid #3a4250;border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.55);z-index:9500}
+.mi{display:block;width:100%;border:0;background:transparent;text-align:left;padding:9px 18px;font-size:15px;outline:none}
+.mi[disabled]{opacity:.4;pointer-events:none}
+.mi-sep{height:1px;margin:5px 0;background:#3a4250}
+#pd-modal{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;z-index:9800}
+.dlg{width:480px;max-width:92%;background:#262b35;border:1px solid #3d4655;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.6);padding:22px}
+.dlg-title{font-size:19px;font-weight:600;margin-bottom:12px}
+.dlg-text{font-size:15px;line-height:1.5;white-space:pre-wrap;color:#cfd6e0;margin-bottom:16px}
+.dlg-label{font-size:14px;color:#9aa4b2;margin-bottom:6px}
+.dlg-input{width:100%;margin-bottom:16px}
+.dlg-btns{text-align:right}
+.dlg-btns .btn{margin-left:10px}
+#pd-toasts{position:absolute;right:14px;bottom:68px;width:340px;z-index:9400}
+.toast{background:#2b313c;border:1px solid #3d4655;border-left:4px solid #2f81f7;border-radius:6px;padding:10px 14px;margin-top:8px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.toast-title{font-weight:600;font-size:14px;margin-bottom:2px}
+.toast-text{font-size:13px;color:#b8c1cd}
+#pd-bye{position:absolute;top:0;left:0;right:0;bottom:0;background:#05070b;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;z-index:9900}
+.bye-box{text-align:center;max-width:560px;padding:20px}
+.bye-title{font-size:28px;margin-bottom:14px}
+.bye-text{white-space:pre-line;color:#aab3c0;line-height:1.6;margin-bottom:22px}
+
+/* ---------- controls ---------- */
+.btn{border:1px solid #3d4655;background:#2d3340;color:#e6e9ee;border-radius:6px;padding:8px 16px;font-size:15px;outline:none}
+.btn:hover{background:#384050}
+.btn.primary{border-color:transparent;color:#fff}
+.btn.danger{background:#b4282d;border-color:transparent;color:#fff}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.input,textarea,select{background:#12151a;border:1px solid #3d4655;border-radius:6px;color:#e6e9ee;padding:8px 10px;font-size:15px;font-family:inherit;outline:none}
+textarea{display:block;width:100%;resize:none}
+.ibtn{width:36px;height:34px;border:0;background:transparent;border-radius:5px;padding:7px;color:#cfd6e0;outline:none;-webkit-flex-shrink:0;flex-shrink:0}
+.ibtn:hover{background:rgba(255,255,255,.1)}
+.ibtn[disabled]{opacity:.3;pointer-events:none}
+.ibtn .ico,.ibtn svg{width:100%;height:100%}
+.toolbar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:6px 8px;background:#20252d;border-bottom:1px solid #2f3642}
+.toolbar .input{-webkit-flex:1;flex:1;min-width:0;margin:0 6px}
+.toolbar .sep{width:1px;height:22px;background:#3a4250;margin:0 6px}
+.statusbar{padding:5px 12px;font-size:13px;color:#9aa4b2;background:#20252d;border-top:1px solid #2f3642;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fill{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+.grow{-webkit-flex:1;flex:1;min-height:0;position:relative}
+
+/* ---------- files ---------- */
+.f-main{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;min-height:0}
+.f-side{width:218px;padding:8px;border-right:1px solid #2f3642;background:#1a1e25;overflow:auto}
+.f-place{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:100%;border:0;background:transparent;padding:8px 10px;border-radius:6px;text-align:left;font-size:14px;outline:none}
+.f-place:hover{background:rgba(255,255,255,.08)}
+.f-place.on{background:rgba(255,255,255,.14)}
+.f-place .ico{width:22px;height:22px;margin-right:10px}
+.f-list{-webkit-flex:1;flex:1;overflow:auto;outline:none}
+.f-head,.f-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 12px}
+.f-head{height:30px;font-size:12px;color:#9aa4b2;border-bottom:1px solid #2f3642;text-transform:uppercase;letter-spacing:.5px}
+.f-row{height:38px;font-size:14.5px;border-bottom:1px solid rgba(255,255,255,.03)}
+.f-row:hover{background:rgba(255,255,255,.06)}
+.f-row.sel{color:#fff}
+.f-c-name{-webkit-flex:1;flex:1;min-width:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.f-c-name .ico{width:24px;height:24px;margin-right:10px;-webkit-flex-shrink:0;flex-shrink:0}
+.f-c-name span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-c-size{width:90px;text-align:right}
+.f-c-date{width:150px;text-align:right}
+.f-empty{padding:30px;text-align:center;color:#8893a2}
+
+/* ---------- notes ---------- */
+.n-text{-webkit-flex:1;flex:1;width:100%;border:0;border-radius:0;background:#171a20;font-family:Consolas,"DejaVu Sans Mono",Menlo,monospace;font-size:15px;line-height:1.5;padding:12px 14px;color:#e6e9ee;resize:none;min-height:0}
+
+/* ---------- browser ---------- */
+.b-view{-webkit-flex:1;flex:1;position:relative;min-height:0;background:#fff}
+.b-frame{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#fff}
+.b-home{position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;background:#171a20;padding:34px 40px}
+.b-home h1{font-size:28px;margin:0 0 6px;font-weight:600}
+.b-home p{color:#aab3c0;line-height:1.55;max-width:680px;margin:6px 0}
+.b-links{margin:18px 0}
+.b-link{display:inline-block;margin:0 10px 10px 0;padding:12px 18px;border:1px solid #3d4655;background:#232831;border-radius:8px;font-size:15px;outline:none}
+.b-link:hover{background:#2d3441}
+.b-note{padding:7px 12px;font-size:13px;background:#2a2410;color:#e9d9a0;border-bottom:1px solid #4a3f14}
+.b-err{margin:16px 0;padding:12px 16px;border-radius:6px;background:#3a1a1c;border:1px solid #7a2c31;color:#ffc9cc;max-width:680px}
+.b-lock{width:18px;height:18px;margin:0 2px 0 8px;color:#3ddc97;-webkit-flex-shrink:0;flex-shrink:0}
+
+/* ---------- monitor ---------- */
+.m-wrap{position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;padding:14px}
+.m-cards{margin:0 -6px}
+.m-card{display:inline-block;vertical-align:top;width:calc(33.33% - 12px);min-width:200px;margin:0 6px 12px;padding:12px 14px;background:#232831;border:1px solid #303846;border-radius:8px}
+.m-card.wide{width:calc(50% - 12px)}
+.m-label{font-size:12px;color:#9aa4b2;text-transform:uppercase;letter-spacing:.5px}
+.m-value{font-size:26px;margin:4px 0 2px}
+.m-value.na{font-size:18px;color:#8893a2;margin:9px 0 5px}
+.m-note{font-size:12px;color:#8893a2;line-height:1.4}
+.m-bar{height:8px;border-radius:4px;background:#12151a;margin-top:8px;overflow:hidden}
+.m-bar>div{height:100%;background:#3ddc97}
+.m-canvas{width:100%;height:80px;display:block;margin-top:8px;background:#12151a;border-radius:4px}
+.m-bridge{padding:12px 14px;background:#232831;border:1px solid #303846;border-radius:8px}
+.m-bridge .row{display:-webkit-flex;display:flex;margin-top:8px}
+.m-bridge .input{-webkit-flex:1;flex:1;margin-right:8px;min-width:0}
+
+/* ---------- settings ---------- */
+.s-side{width:200px;padding:8px;border-right:1px solid #2f3642;background:#1a1e25}
+.tab{display:block;width:100%;border:0;background:transparent;text-align:left;padding:11px 14px;border-radius:6px;font-size:15px;outline:none}
+.tab:hover{background:rgba(255,255,255,.08)}
+.s-pane{-webkit-flex:1;flex:1;overflow:auto;padding:18px 22px;min-width:0}
+.s-pane h2{margin:0 0 14px;font-size:20px;font-weight:600}
+.s-pane h3{margin:22px 0 8px;font-size:15px;color:#9aa4b2;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.s-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2a303a}
+.s-row .l{-webkit-flex:1;flex:1;padding-right:16px}
+.s-row .d{font-size:13px;color:#8893a2;margin-top:2px}
+.sw{display:inline-block;width:34px;height:34px;border-radius:50%;margin-left:10px;border:2px solid rgba(255,255,255,.25);padding:0;vertical-align:middle;outline:none}
+.seg{display:inline-block}
+.seg .btn{border-radius:0;margin:0 -1px 0 0}
+.seg .btn:first-child{border-radius:6px 0 0 6px}
+.seg .btn:last-child{border-radius:0 6px 6px 0}
+.seg .btn.primary{position:relative}
+.chk{width:20px;height:20px;margin:0 8px 0 0;vertical-align:middle}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:12px;text-align:left;color:#9aa4b2;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid #2f3642}
+.tbl td{padding:8px;border-bottom:1px solid #2a303a;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.tag.ok{background:#12372a;color:#5be3a3}
+.tag.lim{background:#3b3212;color:#f1cf6a}
+.tag.no{background:#3d1a1c;color:#ff9da1}
+.s-pane pre{margin:8px 0;padding:10px 12px;background:#12151a;border:1px solid #2f3642;border-radius:6px;font-size:12.5px;line-height:1.45;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.s-pane textarea{height:110px;font-family:Consolas,"DejaVu Sans Mono",Menlo,monospace;font-size:13px}
+
+/* ---------- light theme ---------- */
+.theme-light{color:#1a1d23}
+.theme-light .win,.theme-light .win-body{background:#f6f7f9}
+.theme-light .win{border-color:#c9cfd8}
+.theme-light .win-bar{background:#e8ebf0;border-bottom-color:#e8ebf0}
+.theme-light .win-title-text{color:#59636f}
+.theme-light .win.focused .win-title-text{color:#111}
+.theme-light .win-btn{color:#333}
+.theme-light .win-btn:hover{background:rgba(0,0,0,.08)}
+.theme-light #pd-taskbar{background:rgba(238,241,245,.97);border-top-color:#c9cfd8}
+.theme-light .tb-start,.theme-light .tb-win,.theme-light .tray-ico{color:#1a1d23}
+.theme-light .tb-pin:hover,.theme-light .tb-win:hover,.theme-light .tb-start.on{background:rgba(0,0,0,.08)}
+.theme-light .tb-win.active{background:rgba(0,0,0,.12)}
+.theme-light .clock-date{color:#59636f}
+.theme-light #pd-start{background:rgba(246,247,249,.98);border-color:#c9cfd8}
+.theme-light .st-apps{border-right-color:#d5dae1}
+.theme-light .st-item,.theme-light .st-user,.theme-light .st-power{color:#1a1d23}
+.theme-light .tile{background:#e6e9ee;color:#1a1d23}
+.theme-light .tile:hover{background:#d9dde4}
+.theme-light .st-foot{background:rgba(0,0,0,.05);border-top-color:#d5dae1}
+.theme-light .st-power:hover{background:rgba(0,0,0,.08)}
+.theme-light #pd-menu,.theme-light .dlg,.theme-light .toast{background:#fff;border-color:#c9cfd8;color:#1a1d23}
+.theme-light .mi{color:#1a1d23}
+.theme-light .dlg-text,.theme-light .toast-text{color:#46505d}
+.theme-light .btn{background:#e6e9ee;border-color:#c9cfd8;color:#1a1d23}
+.theme-light .btn:hover{background:#d9dde4}
+.theme-light .btn.primary,.theme-light .btn.danger{color:#fff}
+.theme-light .input,.theme-light textarea,.theme-light select{background:#fff;border-color:#c9cfd8;color:#1a1d23}
+.theme-light .ibtn{color:#333}
+.theme-light .ibtn:hover{background:rgba(0,0,0,.08)}
+.theme-light .toolbar,.theme-light .statusbar{background:#eceff3;border-color:#d5dae1}
+.theme-light .f-side,.theme-light .s-side{background:#eef1f5;border-color:#d5dae1}
+.theme-light .f-place:hover,.theme-light .tab:hover{background:rgba(0,0,0,.07)}
+.theme-light .f-place.on{background:rgba(0,0,0,.12)}
+.theme-light .f-head{border-color:#d5dae1}
+.theme-light .f-row{border-bottom-color:rgba(0,0,0,.05)}
+.theme-light .f-row:hover{background:rgba(0,0,0,.05)}
+.theme-light .n-text{background:#fff;color:#1a1d23}
+.theme-light .m-card,.theme-light .m-bridge{background:#fff;border-color:#d5dae1}
+.theme-light .m-bar,.theme-light .m-canvas{background:#e6e9ee}
+.theme-light .b-home{background:#f6f7f9;color:#1a1d23}
+.theme-light .b-link{background:#fff;border-color:#c9cfd8;color:#1a1d23}
+.theme-light .s-row,.theme-light .tbl td{border-bottom-color:#e0e4ea}
+.theme-light .s-pane pre{background:#fff;border-color:#d5dae1}
+.theme-light .tag.ok{background:#d6f5e6;color:#0b6b3f}
+.theme-light .tag.lim{background:#fbefc2;color:#7a5a00}
+.theme-light .tag.no{background:#fcdcdd;color:#9b1c22}
+
+</style>
+</head>
+<body>
+<div id="pd-root" class="theme-dark wp-0"></div>
+<noscript><p style="color:#fff;font:20px sans-serif;padding:40px">PS4 Desk needs JavaScript.</p></noscript>
+<script>
+/* core.js - namespace, events, utilities, storage, settings, log.
+ * ES5 only: the PS4 browser engine is old WebKit. No arrow functions, let/const, Promise, template strings. */
+(function (g) {
+  'use strict';
+  var PD = g.PD = g.PD || {};
+  PD.version = '0.1.0';
+
+  /* ---------- events ---------- */
+  var listeners = {};
+  PD.on = function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); };
+  PD.off = function (name, fn) {
+    var a = listeners[name], i;
+    if (!a) { return; }
+    i = a.indexOf(fn);
+    if (i >= 0) { a.splice(i, 1); }
+  };
+  PD.emit = function (name, data) {
+    var a = listeners[name], i;
+    if (!a) { return; }
+    a = a.slice();
+    for (i = 0; i < a.length; i++) {
+      try { a[i](data); } catch (e) { PD.log('error', 'listener ' + name + ': ' + e.message); }
+    }
+  };
+
+  /* ---------- event log (ring buffer, shown in Settings > System) ---------- */
+  var logs = [];
+  PD.log = function (level, msg) {
+    logs.push({ t: new Date().getTime(), level: level, msg: String(msg) });
+    if (logs.length > 200) { logs.shift(); }
+  };
+  PD.getLog = function () { return logs.slice(); };
+
+  /* ---------- utilities ---------- */
+  var uidn = 0;
+  PD.util = {
+    clamp: function (v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); },
+    uid: function (p) { uidn++; return (p || 'id') + '-' + uidn.toString(36) + Math.floor(Math.random() * 1e6).toString(36); },
+    pad2: function (n) { return (n < 10 ? '0' : '') + n; },
+    startsWith: function (s, p) { return s.slice(0, p.length) === p; },
+    endsWith: function (s, p) { return p.length <= s.length && s.slice(s.length - p.length) === p; },
+    extend: function (a, b) { var k; for (k in b) { if (b.hasOwnProperty(k)) { a[k] = b[k]; } } return a; },
+    clone: function (o) { return JSON.parse(JSON.stringify(o)); },
+    fmtBytes: function (n) {
+      if (n < 1024) { return n + ' B'; }
+      if (n < 1048576) { return (n / 1024).toFixed(1) + ' KB'; }
+      return (n / 1048576).toFixed(2) + ' MB';
+    },
+    fmtDate: function (ms) {
+      var d = new Date(ms), p = PD.util.pad2;
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    },
+    hasAncestorClass: function (node, cls, stop) {
+      while (node && node !== stop) {
+        if (node.classList && node.classList.contains(cls)) { return true; }
+        node = node.parentNode;
+      }
+      return false;
+    },
+    raf: function (fn) { return (g.requestAnimationFrame || g.webkitRequestAnimationFrame || function (f) { return g.setTimeout(f, 16); })(fn); }
+  };
+
+  /* ---------- DOM helper. 'text' is always safe; 'html' is for trusted constants only (icons). ---------- */
+  PD.el = function (tag, attrs, children) {
+    var e = document.createElement(tag), k, i, c;
+    if (attrs) {
+      for (k in attrs) {
+        if (!attrs.hasOwnProperty(k) || attrs[k] === null || attrs[k] === undefined) { continue; }
+        if (k === 'class') { e.className = attrs[k]; }
+        else if (k === 'text') { e.textContent = attrs[k]; }
+        else if (k === 'html') { e.innerHTML = attrs[k]; }
+        else if (k.slice(0, 2) === 'on' && typeof attrs[k] === 'function') { e.addEventListener(k.slice(2), attrs[k], false); }
+        else { e.setAttribute(k, attrs[k]); }
+      }
+    }
+    if (children) {
+      for (i = 0; i < children.length; i++) {
+        c = children[i];
+        if (c === null || c === undefined) { continue; }
+        e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
+    }
+    return e;
+  };
+
+  /* Mouse + touch drag helper. */
+  PD.drag = function (ev, onMove, onEnd) {
+    var touch = ev.type === 'touchstart', mvName = touch ? 'touchmove' : 'mousemove', upName = touch ? 'touchend' : 'mouseup';
+    function pt(e) {
+      var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+      return { x: t.clientX, y: t.clientY };
+    }
+    var start = pt(ev);
+    function mv(e) {
+      var p = pt(e);
+      onMove(p.x - start.x, p.y - start.y, p);
+      if (e.cancelable) { e.preventDefault(); }
+    }
+    function up(e) {
+      document.removeEventListener(mvName, mv, false);
+      document.removeEventListener(upName, up, false);
+      if (onEnd) { onEnd(e); }
+    }
+    document.addEventListener(mvName, mv, false);
+    document.addEventListener(upName, up, false);
+  };
+
+  /* ---------- storage: localStorage with in-memory fallback ---------- */
+  var mem = {}, persistent = false;
+  try {
+    g.localStorage.setItem('__pd_test__', '1');
+    g.localStorage.removeItem('__pd_test__');
+    persistent = true;
+  } catch (e) { persistent = false; }
+
+  PD.store = {
+    persistent: persistent,
+    get: function (key, def) {
+      var raw = mem.hasOwnProperty(key) ? mem[key] : null;
+      if (persistent) {
+        try { raw = g.localStorage.getItem('pd.' + key); } catch (e) { /* use mem */ }
+      }
+      if (raw === null || raw === undefined) { return def; }
+      try { return JSON.parse(raw); } catch (e2) { return def; }
+    },
+    set: function (key, val) {
+      var s = JSON.stringify(val);
+      mem[key] = s;
+      if (!persistent) { return true; }
+      try { g.localStorage.setItem('pd.' + key, s); return true; } catch (e) { PD.log('error', 'storage write failed: ' + key); return false; }
+    },
+    remove: function (key) {
+      delete mem[key];
+      if (persistent) { try { g.localStorage.removeItem('pd.' + key); } catch (e) { /* ignore */ } }
+    },
+    usedChars: function () {
+      var n = 0, i, k, v;
+      if (!persistent) { for (k in mem) { if (mem.hasOwnProperty(k)) { n += k.length + mem[k].length; } } return n; }
+      try {
+        for (i = 0; i < g.localStorage.length; i++) {
+          k = g.localStorage.key(i);
+          if (k && k.slice(0, 3) === 'pd.') { v = g.localStorage.getItem(k) || ''; n += k.length + v.length; }
+        }
+      } catch (e) { /* ignore */ }
+      return n;
+    },
+    clearAll: function () {
+      var keys = [], i, k;
+      mem = {};
+      if (!persistent) { return; }
+      try {
+        for (i = 0; i < g.localStorage.length; i++) { k = g.localStorage.key(i); if (k && k.slice(0, 3) === 'pd.') { keys.push(k); } }
+        for (i = 0; i < keys.length; i++) { g.localStorage.removeItem(keys[i]); }
+      } catch (e) { /* ignore */ }
+    }
+  };
+
+  /* ---------- settings ---------- */
+  var isPS4 = /PlayStation/i.test(g.navigator.userAgent || '');
+  var DEFAULTS = { theme: 'dark', accent: '#2f81f7', wallpaper: 0, clock24: true, singleClick: isPS4, search: 'ddg', bridgeUrl: '' };
+  PD.isPS4 = isPS4;
+  PD.safeMode = false;
+  PD.settings = (function () {
+    var cur = PD.util.extend({}, DEFAULTS);
+    function valid(k, v) {
+      if (k === 'theme') { return v === 'dark' || v === 'light'; }
+      if (k === 'accent') { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v); }
+      if (k === 'wallpaper') { return v === 0 || v === 1 || v === 2; }
+      if (k === 'clock24' || k === 'singleClick') { return typeof v === 'boolean'; }
+      if (k === 'search') { return v === 'ddg' || v === 'google' || v === 'bing'; }
+      if (k === 'bridgeUrl') { return typeof v === 'string' && v.length < 300; }
+      return false;
+    }
+    return {
+      defaults: DEFAULTS,
+      load: function (safe) {
+        var stored = PD.store.get('settings', {}), k;
+        cur = PD.util.extend({}, DEFAULTS);
+        PD.safeMode = !!safe;
+        if (safe || !stored || typeof stored !== 'object') { return; }
+        for (k in stored) { if (stored.hasOwnProperty(k) && DEFAULTS.hasOwnProperty(k) && valid(k, stored[k])) { cur[k] = stored[k]; } }
+      },
+      get: function (k) { return cur[k]; },
+      all: function () { return PD.util.extend({}, cur); },
+      set: function (k, v) {
+        if (!DEFAULTS.hasOwnProperty(k) || !valid(k, v)) { return false; }
+        cur[k] = v;
+        if (!PD.safeMode) { PD.store.set('settings', cur); }
+        PD.emit('settings:change', { key: k, value: v });
+        return true;
+      },
+      reset: function () {
+        cur = PD.util.extend({}, DEFAULTS);
+        PD.store.remove('settings');
+        PD.emit('settings:change', { key: '*', value: null });
+      }
+    };
+  })();
+
+  /* Minimal, non-identifying system info handed to apps that hold 'sys.info'. */
+  PD.sysinfo = { get: function () { return { name: 'PS4 Desk', version: PD.version, online: g.navigator.onLine !== false }; } };
+})(window);
+
+</script>
+<script>
+/* icons.js - inline SVG icon set (no external images, no network). Constants only: safe for innerHTML. */
+(function (g) {
+  'use strict';
+  var PD = g.PD;
+  var UI = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  function ui(inner) { return '<svg ' + UI + '>' + inner + '</svg>'; }
+  function app(inner) { return '<svg viewBox="0 0 48 48">' + inner + '</svg>'; }
+
+  PD.icons = {
+    /* app icons (coloured, 48 grid) */
+    folder: app('<path d="M4 11a3 3 0 0 1 3-3h11l5 5h18a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#d9a22b"/><path d="M4 18h40v19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#f5c84f"/>'),
+    file: app('<path d="M12 4h17l9 9v29a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#e9edf2"/><path d="M29 4v9h9z" fill="#b8c2cf"/><path d="M16 24h16M16 30h16M16 36h10" stroke="#8a96a6" stroke-width="2.5" stroke-linecap="round"/>'),
+    notes: app('<rect x="8" y="5" width="32" height="38" rx="3" fill="#f4f6f9"/><rect x="8" y="5" width="32" height="9" rx="3" fill="#2f81f7"/><path d="M14 22h20M14 28h20M14 34h12" stroke="#7b8797" stroke-width="2.5" stroke-linecap="round"/>'),
+    browser: app('<circle cx="24" cy="24" r="19" fill="#2f81f7"/><ellipse cx="24" cy="24" rx="8" ry="19" fill="none" stroke="#fff" stroke-width="2"/><path d="M5 24h38M9 14h30M9 34h30" fill="none" stroke="#fff" stroke-width="2"/>'),
+    monitor: app('<rect x="5" y="8" width="38" height="26" rx="3" fill="#1f2a37" stroke="#6b7c92" stroke-width="2"/><path d="M9 27l8-9 6 6 7-11 9 8" fill="none" stroke="#3ddc97" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 40h14M24 34v6" stroke="#6b7c92" stroke-width="3" stroke-linecap="round"/>'),
+    settings: app('<circle cx="24" cy="24" r="14.5" fill="none" stroke="#9aa6b6" stroke-width="6" stroke-dasharray="5.6 5.6"/><circle cx="24" cy="24" r="11" fill="#9aa6b6"/><circle cx="24" cy="24" r="5" fill="#27303b"/>'),
+    shield: app('<path d="M24 4l16 6v12c0 10-7 18-16 22C15 40 8 32 8 22V10z" fill="#3ddc97"/><path d="M17 24l5 5 9-10" stroke="#10241b" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+    app: app('<rect x="7" y="7" width="34" height="34" rx="8" fill="#7c5cff"/><circle cx="24" cy="24" r="8" fill="#fff" opacity=".9"/>'),
+
+    /* UI icons (stroke = currentColor, 24 grid) */
+    start: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8.2" height="8.2" rx="1.6"/><rect x="12.8" y="3" width="8.2" height="8.2" rx="1.6"/><rect x="3" y="12.8" width="8.2" height="8.2" rx="1.6"/><rect x="12.8" y="12.8" width="8.2" height="8.2" rx="1.6"/></svg>',
+    back: ui('<path d="M15 5l-7 7 7 7"/>'),
+    forward: ui('<path d="M9 5l7 7-7 7"/>'),
+    up: ui('<path d="M12 19V5M5 12l7-7 7 7"/>'),
+    reload: ui('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/>'),
+    home: ui('<path d="M4 11l8-7 8 7M6 10v10h12V10"/>'),
+    power: ui('<path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
+    restart: ui('<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>'),
+    search: ui('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>'),
+    net: ui('<path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.5 17a4 4 0 0 1 5 0"/><circle cx="12" cy="20" r=".8"/>'),
+    newfolder: ui('<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>'),
+    newfile: ui('<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M12 12v6M9 15h6"/>'),
+    trash: ui('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'),
+    edit: ui('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+    save: ui('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+    lock: ui('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    external: ui('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),
+    close: ui('<path d="M6 6l12 12M18 6L6 18"/>'),
+    min: ui('<path d="M6 12h12"/>'),
+    max: ui('<rect x="6" y="6" width="12" height="12" rx="1"/>'),
+    restore: ui('<rect x="5" y="9" width="10" height="10" rx="1"/><path d="M9 9V6h10v10h-4"/>'),
+    user: ui('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+    warn: ui('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>')
+  };
+
+  PD.iconEl = function (name, cls) {
+    var s = document.createElement('span');
+    s.className = 'ico' + (cls ? ' ' + cls : '');
+    s.innerHTML = PD.icons[name] || PD.icons.app;
+    return s;
+  };
+})(window);
+
+</script>
+<script>
+/* fs.js - virtual file system. Everything lives in localStorage under one key.
+ * Nothing here can touch real PS4 files: there is no path that leaves this tree. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, U = PD.util;
+  var QUOTA = 2 * 1024 * 1024;      /* total characters across all files (localStorage is ~5MB) */
+  var MAX_FILE = 512 * 1024;
+  var PROTECTED = ['/Documents', '/Downloads', '/Pictures', '/System', '/AppData'];
+  var nodes = null, timer = null;
+
+  var README = 'PS4 Desk - System folder\n\nThis folder is read-only. It is part of a virtual file system stored by the browser.\nIt does not contain, and cannot reach, any real PS4 system file.\n';
+  var WELCOME = 'Welcome to PS4 Desk.\n\nThis is a Windows-inspired desktop that runs inside the PS4 web browser.\nOpen Settings > System to see what works and what does not.\n';
+
+  function err(code, msg) { var e = new Error(code + ': ' + msg); e.code = code; return e; }
+
+  function normalize(p) {
+    var parts, out = [], i, s;
+    if (typeof p !== 'string') { throw err('EINVAL', 'path must be a string'); }
+    if (p.indexOf('\u0000') >= 0) { throw err('EINVAL', 'invalid character in path'); }
+    parts = p.replace(/\\/g, '/').split('/');
+    for (i = 0; i < parts.length; i++) {
+      s = parts[i];
+      if (s === '' || s === '.') { continue; }
+      if (s === '..') { out.pop(); continue; }
+      if (s.length > 100) { throw err('EINVAL', 'name too long'); }
+      out.push(s);
+    }
+    return '/' + out.join('/');
+  }
+  function parentOf(p) { var i = p.lastIndexOf('/'); return i <= 0 ? '/' : p.slice(0, i); }
+  function nameOf(p) { return p.slice(p.lastIndexOf('/') + 1); }
+  function readOnly(p) { return p === '/' || p === '/System' || U.startsWith(p, '/System/'); }
+  function isProtected(p) { return PROTECTED.indexOf(p) >= 0; }
+
+  function seed() {
+    var n = { '/': { t: 'd' } }, now = new Date().getTime();
+    PROTECTED.forEach(function (d) { n[d] = { t: 'd' }; });
+    n['/System/README.txt'] = { t: 'f', d: README, m: now };
+    n['/Documents/Welcome.txt'] = { t: 'f', d: WELCOME, m: now };
+    return n;
+  }
+
+  function valid(n) {
+    var k, v;
+    if (!n || typeof n !== 'object' || !n['/'] || n['/'].t !== 'd') { return false; }
+    for (k in n) {
+      if (!n.hasOwnProperty(k)) { continue; }
+      v = n[k];
+      if (k !== '/') {
+        try { if (normalize(k) !== k) { return false; } } catch (e) { return false; }
+        if (!n[parentOf(k)] || n[parentOf(k)].t !== 'd') { return false; }
+      }
+      if (!v || (v.t !== 'd' && v.t !== 'f')) { return false; }
+      if (v.t === 'f' && (typeof v.d !== 'string' || typeof v.m !== 'number')) { return false; }
+    }
+    return true;
+  }
+
+  function used() {
+    var n = 0, k;
+    for (k in nodes) { if (nodes.hasOwnProperty(k)) { n += k.length + (nodes[k].t === 'f' ? nodes[k].d.length : 0); } }
+    return n;
+  }
+
+  function save() {
+    if (timer) { g.clearTimeout(timer); timer = null; }
+    if (!nodes) { return true; }          /* discarded: never write anything back (see discard()) */
+    if (!PD.store.set('fs', nodes)) { PD.emit('fs:error', 'Could not save files: browser storage is full or unavailable.'); return false; }
+    return true;
+  }
+  function schedule() { if (!timer) { timer = g.setTimeout(save, 300); } }
+
+  function ensureSystem() {
+    nodes['/System'] = { t: 'd' };
+    nodes['/System/README.txt'] = { t: 'f', d: README, m: (nodes['/System/README.txt'] && nodes['/System/README.txt'].m) || new Date().getTime() };
+    PROTECTED.forEach(function (d) { if (!nodes[d]) { nodes[d] = { t: 'd' }; } });
+  }
+
+  var fs = PD.fs = {
+    quota: QUOTA,
+    maxFile: MAX_FILE,
+    normalize: normalize,
+    parentOf: parentOf,
+    nameOf: nameOf,
+    readOnly: readOnly,
+    used: function () { return used(); },
+
+    load: function () {
+      var raw = PD.store.get('fs', null);
+      if (raw && valid(raw)) { nodes = raw; ensureSystem(); }
+      else {
+        if (raw) { PD.log('warn', 'file system data was damaged; recreated with defaults'); }
+        nodes = seed();
+        save();
+      }
+    },
+    flush: function () { if (nodes) { return save(); } return true; },
+    /* Forget the in-memory tree without saving. Used before wiping storage so the page's
+       unload handler cannot write the old files back. */
+    discard: function () { if (timer) { g.clearTimeout(timer); timer = null; } nodes = null; },
+    reset: function () { nodes = seed(); save(); },
+
+    exists: function (p) { return !!nodes[normalize(p)]; },
+    stat: function (p) {
+      var n;
+      p = normalize(p); n = nodes[p];
+      if (!n) { throw err('ENOENT', 'no such file or folder: ' + p); }
+      return { path: p, name: p === '/' ? '/' : nameOf(p), type: n.t === 'd' ? 'dir' : 'file', size: n.t === 'f' ? n.d.length : 0, mtime: n.m || 0, readOnly: readOnly(p) };
+    },
+    list: function (p) {
+      var out = [], k, n, kids;
+      p = normalize(p);
+      if (!nodes[p]) { throw err('ENOENT', 'no such folder: ' + p); }
+      if (nodes[p].t !== 'd') { throw err('ENOTDIR', 'not a folder: ' + p); }
+      for (k in nodes) {
+        if (nodes.hasOwnProperty(k) && k !== '/' && parentOf(k) === p) {
+          n = nodes[k];
+          out.push({ path: k, name: nameOf(k), type: n.t === 'd' ? 'dir' : 'file', size: n.t === 'f' ? n.d.length : 0, mtime: n.m || 0 });
+        }
+      }
+      kids = out.sort(function (a, b) {
+        if (a.type !== b.type) { return a.type === 'dir' ? -1 : 1; }
+        return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : (a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0);
+      });
+      return kids;
+    },
+    read: function (p) {
+      p = normalize(p);
+      if (!nodes[p]) { throw err('ENOENT', 'no such file: ' + p); }
+      if (nodes[p].t !== 'f') { throw err('EISDIR', 'is a folder: ' + p); }
+      return nodes[p].d;
+    },
+    write: function (p, data) {
+      var par, cur, delta;
+      p = normalize(p); data = String(data);
+      if (readOnly(p)) { throw err('EROFS', 'read-only location: ' + p); }
+      if (data.length > MAX_FILE) { throw err('EFBIG', 'file is larger than ' + U.fmtBytes(MAX_FILE)); }
+      par = parentOf(p);
+      if (!nodes[par] || nodes[par].t !== 'd') { throw err('ENOENT', 'no such folder: ' + par); }
+      cur = nodes[p];
+      if (cur && cur.t === 'd') { throw err('EISDIR', 'is a folder: ' + p); }
+      delta = data.length - (cur ? cur.d.length : 0) + (cur ? 0 : p.length);
+      if (used() + delta > QUOTA) { throw err('ENOSPC', 'virtual storage is full'); }
+      nodes[p] = { t: 'f', d: data, m: new Date().getTime() };
+      schedule();
+    },
+    mkdir: function (p) {
+      var par;
+      p = normalize(p);
+      if (readOnly(p)) { throw err('EROFS', 'read-only location: ' + p); }
+      if (nodes[p]) { throw err('EEXIST', 'already exists: ' + p); }
+      par = parentOf(p);
+      if (!nodes[par] || nodes[par].t !== 'd') { throw err('ENOENT', 'no such folder: ' + par); }
+      if (used() + p.length > QUOTA) { throw err('ENOSPC', 'virtual storage is full'); }
+      nodes[p] = { t: 'd', m: new Date().getTime() };
+      schedule();
+    },
+    /* internal: create a folder under /AppData for an app's private storage */
+    ensureDir: function (p) {
+      p = normalize(p);
+      if (!U.startsWith(p, '/AppData/')) { throw err('EACCES', 'ensureDir is only for /AppData'); }
+      if (!nodes[p]) { nodes[p] = { t: 'd', m: new Date().getTime() }; schedule(); }
+    },
+    remove: function (p) {
+      var k, prefix;
+      p = normalize(p);
+      if (p === '/' || isProtected(p)) { throw err('EACCES', 'this folder cannot be deleted'); }
+      if (readOnly(p)) { throw err('EROFS', 'read-only location: ' + p); }
+      if (!nodes[p]) { throw err('ENOENT', 'no such file or folder: ' + p); }
+      prefix = p + '/';
+      for (k in nodes) { if (nodes.hasOwnProperty(k) && (k === p || U.startsWith(k, prefix))) { delete nodes[k]; } }
+      schedule();
+    },
+    rename: function (from, to) {
+      var k, prefix, moves = [], i;
+      from = normalize(from); to = normalize(to);
+      if (readOnly(from) || readOnly(to)) { throw err('EROFS', 'read-only location'); }
+      if (from === '/' || isProtected(from)) { throw err('EACCES', 'this folder cannot be renamed'); }
+      if (!nodes[from]) { throw err('ENOENT', 'no such file or folder: ' + from); }
+      if (nodes[to]) { throw err('EEXIST', 'already exists: ' + to); }
+      if (U.startsWith(to, from + '/')) { throw err('EINVAL', 'cannot move a folder into itself'); }
+      if (!nodes[parentOf(to)] || nodes[parentOf(to)].t !== 'd') { throw err('ENOENT', 'no such folder: ' + parentOf(to)); }
+      prefix = from + '/';
+      for (k in nodes) { if (nodes.hasOwnProperty(k) && (k === from || U.startsWith(k, prefix))) { moves.push(k); } }
+      for (i = 0; i < moves.length; i++) {
+        nodes[to + moves[i].slice(from.length)] = nodes[moves[i]];
+        delete nodes[moves[i]];
+      }
+      schedule();
+    },
+    /* a safe file name: no separators, no control characters */
+    safeName: function (s) {
+      s = String(s || '').replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\s+|\s+$/g, '').replace(/^\.+$/, '_');
+      if (s.length > 100) { s = s.slice(0, 100); }
+      return s;
+    },
+    uniqueName: function (dir, name) {
+      var base = name, ext = '', dot = name.lastIndexOf('.'), n = 1, cand = name;
+      if (dot > 0) { base = name.slice(0, dot); ext = name.slice(dot); }
+      while (nodes[normalize(dir + '/' + cand)]) { n++; cand = base + ' (' + n + ')' + ext; }
+      return cand;
+    },
+    exportJSON: function () {
+      var out = {}, k;
+      for (k in nodes) { if (nodes.hasOwnProperty(k) && !readOnly(k)) { out[k] = nodes[k]; } }
+      return JSON.stringify({ v: 1, nodes: out });
+    },
+    importJSON: function (text) {
+      var data, n, k;
+      try { data = JSON.parse(text); } catch (e) { throw err('EINVAL', 'backup is not valid JSON'); }
+      if (!data || data.v !== 1 || !data.nodes || typeof data.nodes !== 'object') { throw err('EINVAL', 'not a PS4 Desk backup'); }
+      n = seed();
+      for (k in data.nodes) {
+        if (data.nodes.hasOwnProperty(k) && k !== '/' && !readOnly(k)) { n[k] = data.nodes[k]; }
+      }
+      if (!valid(n)) { throw err('EINVAL', 'backup contains invalid entries'); }
+      nodes = n;
+      if (!save()) { throw err('ENOSPC', 'backup is too large for browser storage'); }
+    }
+  };
+})(window);
+
+</script>
+<script>
+/* security.js - permissions, per-app capability API, URL validation, sandbox bridge for external apps.
+ *
+ * Model: every app gets an api object built for its id. The api only contains what the app was
+ * granted. Built-in apps start with exactly the permissions they declare (least privilege) and the
+ * user can revoke them. External (installed) apps run in a sandboxed iframe with no access to the
+ * desktop's DOM or storage and talk to the desktop only through checked postMessage calls. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, U = PD.util, E = PD.el;
+
+  var PERMS = {
+    'fs.home': 'Read and write your Documents, Downloads and Pictures',
+    'fs.system.read': 'Read the read-only System folder',
+    'net.https': 'Open HTTPS websites',
+    'notify': 'Show notifications',
+    'sys.info': 'Read basic system information'
+  };
+
+  var grants = {};
+  function loadGrants() {
+    var s = PD.store.get('grants', {});
+    grants = (s && typeof s === 'object' && !(s instanceof Array)) ? s : {};
+  }
+  function saveGrants() { PD.store.set('grants', grants); }
+
+  function has(appId, perm) {
+    var m = PD.apps && PD.apps.get(appId), gr;
+    if (!m || m.perms.indexOf(perm) < 0) { return false; }          /* never beyond what the manifest declares */
+    gr = grants[appId];
+    if (gr && gr.hasOwnProperty(perm)) { return gr[perm] === true; }
+    return m.builtin === true;                                       /* built-ins: declared = granted; external: must ask */
+  }
+  function setGrant(appId, perm, val) {
+    if (!grants[appId]) { grants[appId] = {}; }
+    grants[appId][perm] = !!val;
+    saveGrants();
+    PD.emit('perms:change', { appId: appId, perm: perm, value: !!val });
+  }
+  function dropGrants(appId) { delete grants[appId]; saveGrants(); }
+
+  function perr(code, msg) { var e = new Error(msg); e.code = code; return e; }
+
+  function checkPath(appId, path, write) {
+    var p = PD.fs.normalize(path), own = '/AppData/' + appId;
+    if (p === own || U.startsWith(p, own + '/')) { PD.fs.ensureDir(own); return p; }
+    if (p === '/AppData' || U.startsWith(p, '/AppData/')) { throw perr('EACCES', 'other apps\' data is private'); }
+    if (p === '/System' || U.startsWith(p, '/System/')) {
+      if (write) { throw perr('EROFS', 'the System folder is read-only'); }
+      if (!has(appId, 'fs.system.read')) { throw perr('EPERM', 'permission fs.system.read is not granted'); }
+      return p;
+    }
+    if (!has(appId, 'fs.home')) { throw perr('EPERM', 'permission fs.home is not granted'); }
+    return p;
+  }
+
+  function createApi(appId) {
+    var m = PD.apps.get(appId), appName = m ? m.name : appId;
+    var fsApi = {
+      list: function (p) {
+        var items = PD.fs.list(checkPath(appId, p, false));
+        if (PD.fs.normalize(p) === '/') { items = items.filter(function (i) { return i.name !== 'AppData'; }); }
+        return items;
+      },
+      read: function (p) { return PD.fs.read(checkPath(appId, p, false)); },
+      write: function (p, d) { PD.fs.write(checkPath(appId, p, true), d); },
+      mkdir: function (p) { PD.fs.mkdir(checkPath(appId, p, true)); },
+      remove: function (p) { PD.fs.remove(checkPath(appId, p, true)); },
+      rename: function (a, b) { PD.fs.rename(checkPath(appId, a, true), checkPath(appId, b, true)); },
+      exists: function (p) { return PD.fs.exists(checkPath(appId, p, false)); },
+      stat: function (p) { return PD.fs.stat(checkPath(appId, p, false)); }
+    };
+    return Object.freeze({
+      appId: appId,
+      has: function (perm) { return has(appId, perm); },
+      fs: Object.freeze(fsApi),
+      notify: function (title, text) {
+        if (!has(appId, 'notify')) { throw perr('EPERM', 'permission notify is not granted'); }
+        PD.shell.notify(appName + ': ' + title, text);     /* always prefixed: an app cannot pose as the system */
+      },
+      sysInfo: function () {
+        if (!has(appId, 'sys.info')) { throw perr('EPERM', 'permission sys.info is not granted'); }
+        return PD.sysinfo.get();
+      },
+      openUrl: function (url) {
+        var v;
+        if (!has(appId, 'net.https')) { throw perr('EPERM', 'permission net.https is not granted'); }
+        v = PD.sec.validateUrl(url);
+        if (!v.ok) { throw perr('EBLOCKED', v.message); }
+        g.open(v.url, '_blank', 'noopener,noreferrer');
+        return v.url;
+      }
+    });
+  }
+
+  /* ---------- URL validation (HTTPS only, anti-spoofing, blocklist) ---------- */
+  var SEARCH = {
+    ddg: 'https://duckduckgo.com/?q=',
+    google: 'https://www.google.com/search?q=',
+    bing: 'https://www.bing.com/search?q='
+  };
+
+  function validateUrl(input) {
+    var s = String(input === null || input === undefined ? '' : input).replace(/^\s+|\s+$/g, ''), m, scheme, url, warn = [], rest, auth, host, list, i, d, selfHost;
+    if (!s) { return { ok: false, reason: 'empty', message: 'Type an address or something to search for.' }; }
+    m = /^([a-zA-Z][a-zA-Z0-9+.\-]*):/.exec(s);
+    /* "example.com:8080/x" and "localhost:3000" look like a scheme but are host:port */
+    if (m && /^[^\s:\/]+:\d+([\/?#]|$)/.test(s)) { m = null; }
+    if (m) {
+      scheme = m[1].toLowerCase();
+      if (scheme === 'http') { url = 'https:' + s.slice(5); warn.push('upgraded'); }
+      else if (scheme === 'https') { url = s; }
+      else { return { ok: false, reason: 'scheme', message: 'Blocked: "' + scheme + ':" addresses are not allowed. Only HTTPS is supported.' }; }
+      if (!/^https:\/\//i.test(url)) { return { ok: false, reason: 'scheme', message: 'Blocked: malformed address.' }; }
+    } else {
+      if (/\s/.test(s) || (s.indexOf('.') < 0 && !/^localhost([:\/?#]|$)/i.test(s))) {
+        return { ok: true, search: true, url: (SEARCH[PD.settings.get('search')] || SEARCH.ddg) + encodeURIComponent(s), host: '', warn: [] };
+      }
+      url = 'https://' + s;
+    }
+    if (/[\s\u0000-\u001f]/.test(url)) { return { ok: false, reason: 'chars', message: 'Blocked: the address contains spaces or control characters.' }; }
+    rest = url.slice(8);
+    auth = rest.split(/[\/?#]/)[0];
+    if (auth.indexOf('@') >= 0) { return { ok: false, reason: 'credentials', message: 'Blocked: addresses with "user@" are a common phishing trick.' }; }
+    host = auth.replace(/:\d*$/, '').toLowerCase();
+    if (!host) { return { ok: false, reason: 'host', message: 'Blocked: the address has no host name.' }; }
+    if (/[^\x00-\x7f]/.test(host) || host.indexOf('xn--') >= 0) { warn.push('idn'); }
+    selfHost = String(g.location.host || '').toLowerCase();
+    if (auth.toLowerCase().replace(/:443$/, '') === selfHost.replace(/:443$/, '')) {
+      return { ok: false, reason: 'self', message: 'Blocked: a page from the desktop\'s own address cannot be opened inside the desktop.' };
+    }
+    list = PD.store.get('blocklist', []);
+    if (list instanceof Array) {
+      for (i = 0; i < list.length; i++) {
+        d = String(list[i]).toLowerCase();
+        if (d && (host === d || U.endsWith(host, '.' + d))) { return { ok: false, reason: 'blocked', message: 'Blocked: ' + d + ' is on your blocklist.' }; }
+      }
+    }
+    return { ok: true, url: url, host: host, warn: warn };
+  }
+
+  /* ---------- sandbox bridge for external apps ---------- */
+  var SDK = '<script>(function(){var n=0,cbs={};window.PDApp={call:function(m,p,cb){var id=++n;cbs[id]=cb;parent.postMessage({pd:1,id:id,method:m,params:p||{}},"*");}};' +
+    'window.addEventListener("message",function(e){var d=e.data;if(!d||d.pd!==1||!d.reply)return;var cb=cbs[d.id];delete cbs[d.id];if(cb){cb(d.error||null,d.result);}});})();<\/script>';
+
+  function str(v) { if (typeof v !== 'string') { throw perr('EINVAL', 'expected a string'); } return v; }
+
+  function runExternal(m, ctx) {
+    var frame = E('iframe', { 'class': 'ext-frame', sandbox: 'allow-scripts', referrerpolicy: 'no-referrer', title: m.name });
+    var api = ctx.api, calls = 0, windowStart = new Date().getTime();
+    var table = {
+      'ping': function () { return 'pong'; },
+      'fs.list': function (p) { return api.fs.list(str(p.path)); },
+      'fs.read': function (p) { return api.fs.read(str(p.path)); },
+      'fs.write': function (p) { api.fs.write(str(p.path), str(p.data)); return true; },
+      'fs.mkdir': function (p) { api.fs.mkdir(str(p.path)); return true; },
+      'fs.remove': function (p) { api.fs.remove(str(p.path)); return true; },
+      'notify': function (p) { api.notify(str(p.title).slice(0, 60), str(p.text).slice(0, 200)); return true; },
+      'sys.info': function () { return api.sysInfo(); }
+    };
+    function reply(id, error, result) {
+      if (!frame.contentWindow) { return; }
+      frame.contentWindow.postMessage({ pd: 1, reply: 1, id: id, error: error || null, result: result === undefined ? null : result }, '*');
+    }
+    function onMessage(ev) {
+      var d = ev.data, now = new Date().getTime(), res;
+      if (!frame.contentWindow || ev.source !== frame.contentWindow) { return; }   /* only our own frame */
+      if (!d || d.pd !== 1 || typeof d.id !== 'number' || typeof d.method !== 'string') { return; }
+      if (now - windowStart > 1000) { windowStart = now; calls = 0; }
+      calls++;
+      if (calls > 60) { reply(d.id, { code: 'ERATE', message: 'too many calls per second' }); return; }
+      try {
+        if (!table.hasOwnProperty(d.method)) { throw perr('ENOSYS', 'unknown method'); }
+        res = table[d.method](d.params && typeof d.params === 'object' ? d.params : {});
+        reply(d.id, null, res);
+      } catch (e) {
+        reply(d.id, { code: e.code || 'EFAIL', message: String(e.message || e) });
+      }
+    }
+    g.addEventListener('message', onMessage, false);
+    ctx.win.onClose(function () { g.removeEventListener('message', onMessage, false); });
+    frame.setAttribute('srcdoc', SDK + m.html);
+    ctx.body.appendChild(frame);
+    return frame;
+  }
+
+  function ensureGrants(m, cb) {
+    var missing = m.perms.filter(function (p) { return !has(m.id, p); }), lines;
+    if (!missing.length) { cb(true); return; }
+    lines = missing.map(function (p) { return '\u2022 ' + (PERMS[p] || p); }).join('\n');
+    PD.shell.dialog({
+      title: m.name + ' asks for permission',
+      text: 'This app runs in a sandbox and cannot see the rest of the desktop. It is asking to:\n\n' + lines,
+      buttons: [{ label: 'Deny', value: false, cancel: true }, { label: 'Allow', value: true, primary: true }],
+      onclose: function (v) {
+        if (v) { missing.forEach(function (p) { setGrant(m.id, p, true); }); }
+        cb(!!v);
+      }
+    });
+  }
+
+  PD.sec = {
+    PERMS: PERMS,
+    searchEngines: SEARCH,
+    load: loadGrants,
+    has: has,
+    setGrant: setGrant,
+    dropGrants: dropGrants,
+    createApi: createApi,
+    validateUrl: validateUrl,
+    runExternal: runExternal,
+    ensureGrants: ensureGrants,
+    getBlocklist: function () { var l = PD.store.get('blocklist', []); return l instanceof Array ? l : []; },
+    setBlocklist: function (arr) {
+      var clean = [], i, d;
+      for (i = 0; i < arr.length && clean.length < 200; i++) {
+        d = String(arr[i]).toLowerCase().replace(/^\s+|\s+$/g, '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        if (d && /^[a-z0-9.\-]+$/.test(d) && clean.indexOf(d) < 0) { clean.push(d); }
+      }
+      PD.store.set('blocklist', clean);
+      return clean;
+    }
+  };
+})(window);
+
+</script>
+<script>
+/* wm.js - window manager: create, drag, resize, minimize, maximize, close, focus order. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, U = PD.util, E = PD.el;
+  var wins = [], area = null, zTop = 10, seq = 0, TITLE_H = 38;
+
+  function areaSize() { return { w: area.clientWidth, h: area.clientHeight }; }
+  function root() { return document.getElementById('pd-root'); }
+  function changed() { PD.emit('wm:change'); }
+
+  function topWindow() {
+    var best = null, i;
+    for (i = 0; i < wins.length; i++) {
+      if (wins[i].state !== 'min' && (!best || wins[i].z > best.z)) { best = wins[i]; }
+    }
+    return best;
+  }
+
+  function create(o) {
+    var id = U.uid('win'), n = seq++, size = areaSize(), closeHandlers = [];
+    var w = Math.min(o.w || 760, size.w - 16), h = Math.min(o.h || 500, size.h - 16);
+    var x = U.clamp(o.x !== undefined ? o.x : 70 + (n % 8) * 34, 0, Math.max(0, size.w - w));
+    var y = U.clamp(o.y !== undefined ? o.y : 36 + (n % 8) * 34, 0, Math.max(0, size.h - h));
+    var el = E('div', { 'class': 'win', role: 'dialog', 'data-win': id });
+    var tText = E('span', { 'class': 'win-title-text', text: o.title || '' });
+    var bMin = E('button', { 'class': 'win-btn', title: 'Minimize', 'aria-label': 'Minimize', html: PD.icons.min });
+    var bMax = E('button', { 'class': 'win-btn', title: 'Maximize', 'aria-label': 'Maximize', html: PD.icons.max });
+    var bClose = E('button', { 'class': 'win-btn win-close', title: 'Close', 'aria-label': 'Close', html: PD.icons.close });
+    var bar = E('div', { 'class': 'win-bar' }, [PD.iconEl(o.icon || 'app', 'win-ico'), tText, E('span', { 'class': 'win-spacer' }), bMin, bMax, bClose]);
+    var body = E('div', { 'class': 'win-body' });
+    var win;
+
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px';
+    el.appendChild(bar); el.appendChild(body);
+
+    win = {
+      id: id, appId: o.appId || '', el: el, body: body, title: o.title || '', icon: o.icon || 'app',
+      state: 'normal', prev: null, prevState: 'normal', z: 0, dirty: false,
+      minW: o.minW || 360, minH: o.minH || 220,
+      onClose: function (fn) { closeHandlers.push(fn); },
+      setTitle: function (t) { win.title = t; tText.textContent = t; changed(); },
+      isFocused: function () { return el.classList.contains('focused'); },
+      focus: function () {
+        var i;
+        if (win.state === 'min') { return; }
+        zTop++; win.z = zTop; el.style.zIndex = zTop;
+        for (i = 0; i < wins.length; i++) { wins[i].el.classList.remove('focused'); }
+        el.classList.add('focused');
+        changed();
+      },
+      minimize: function () {
+        if (win.state === 'min') { return; }
+        win.prevState = win.state; win.state = 'min';
+        el.classList.add('min'); el.classList.remove('focused');
+        var t = topWindow(); if (t) { t.focus(); }
+        changed();
+      },
+      restore: function () {
+        if (win.state !== 'min') { return; }
+        win.state = win.prevState || 'normal';
+        el.classList.remove('min');
+        win.focus();
+      },
+      activate: function () {
+        if (win.state === 'min') { win.restore(); }
+        else if (win.isFocused()) { win.minimize(); }
+        else { win.focus(); }
+      },
+      toggleMax: function () {
+        var s = areaSize();
+        if (win.state === 'max') {
+          win.state = 'normal'; el.classList.remove('max');
+          el.style.left = win.prev.l + 'px'; el.style.top = win.prev.t + 'px'; el.style.width = win.prev.w + 'px'; el.style.height = win.prev.h + 'px';
+          bMax.innerHTML = PD.icons.max; bMax.title = 'Maximize';
+        } else if (win.state === 'normal') {
+          win.prev = { l: el.offsetLeft, t: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+          win.state = 'max'; el.classList.add('max');
+          el.style.left = '0px'; el.style.top = '0px'; el.style.width = s.w + 'px'; el.style.height = s.h + 'px';
+          bMax.innerHTML = PD.icons.restore; bMax.title = 'Restore';
+        }
+        win.focus(); changed();
+      },
+      close: function (force) {
+        var i, hs = closeHandlers.slice();
+        if (!force && win.dirty && PD.shell) {
+          PD.shell.confirm('Unsaved changes', 'Close "' + win.title + '" without saving?', function (ok) { if (ok) { win.close(true); } }, { okLabel: 'Close without saving', danger: true });
+          return;
+        }
+        for (i = 0; i < hs.length; i++) { try { hs[i](); } catch (e) { PD.log('error', 'close handler: ' + e.message); } }
+        if (el.parentNode) { el.parentNode.removeChild(el); }
+        i = wins.indexOf(win); if (i >= 0) { wins.splice(i, 1); }
+        var t = topWindow(); if (t) { t.focus(); }
+        changed();
+      }
+    };
+
+    bMin.addEventListener('click', function (e) { e.stopPropagation(); win.minimize(); }, false);
+    bMax.addEventListener('click', function (e) { e.stopPropagation(); win.toggleMax(); }, false);
+    bClose.addEventListener('click', function (e) { e.stopPropagation(); win.close(); }, false);
+    bar.addEventListener('dblclick', function (e) { if (!U.hasAncestorClass(e.target, 'win-btn', bar)) { win.toggleMax(); } }, false);
+    el.addEventListener('mousedown', function () { if (!win.isFocused()) { win.focus(); } }, false);
+    el.addEventListener('touchstart', function () { if (!win.isFocused()) { win.focus(); } }, false);
+
+    function startDrag(e) {
+      var sx, sy, sz;
+      if (e.type === 'mousedown' && e.button !== 0) { return; }
+      if (U.hasAncestorClass(e.target, 'win-btn', bar)) { return; }
+      win.focus();
+      if (win.state !== 'normal') { return; }
+      sx = el.offsetLeft; sy = el.offsetTop; sz = areaSize();
+      root().classList.add('dragging');
+      PD.drag(e, function (dx, dy) {
+        el.style.left = U.clamp(sx + dx, 120 - el.offsetWidth, sz.w - 120) + 'px';
+        el.style.top = U.clamp(sy + dy, 0, sz.h - TITLE_H) + 'px';
+      }, function () { root().classList.remove('dragging'); });
+      if (e.preventDefault) { e.preventDefault(); }
+    }
+    bar.addEventListener('mousedown', startDrag, false);
+    bar.addEventListener('touchstart', startDrag, false);
+
+    if (o.resizable !== false) {
+      ['e', 's', 'se'].forEach(function (dir) {
+        var h = E('div', { 'class': 'rh rh-' + dir });
+        function start(e) {
+          var sw, sh, sz;
+          if (e.type === 'mousedown' && e.button !== 0) { return; }
+          if (win.state !== 'normal') { return; }
+          win.focus();
+          sw = el.offsetWidth; sh = el.offsetHeight; sz = areaSize();
+          root().classList.add('dragging');
+          PD.drag(e, function (dx, dy) {
+            if (dir.indexOf('e') >= 0) { el.style.width = U.clamp(sw + dx, win.minW, sz.w - el.offsetLeft) + 'px'; }
+            if (dir.indexOf('s') >= 0) { el.style.height = U.clamp(sh + dy, win.minH, sz.h - el.offsetTop) + 'px'; }
+            PD.emit('wm:resize', win);
+          }, function () { root().classList.remove('dragging'); });
+          if (e.preventDefault) { e.preventDefault(); }
+          e.stopPropagation();
+        }
+        h.addEventListener('mousedown', start, false);
+        h.addEventListener('touchstart', start, false);
+        el.appendChild(h);
+      });
+    }
+
+    wins.push(win);
+    area.appendChild(el);
+    win.focus();
+    return win;
+  }
+
+  PD.wm = {
+    init: function (areaEl) { area = areaEl; },
+    create: create,
+    list: function () { return wins.slice(); },
+    byId: function (id) { var i; for (i = 0; i < wins.length; i++) { if (wins[i].id === id) { return wins[i]; } } return null; },
+    focused: function () { var i; for (i = 0; i < wins.length; i++) { if (wins[i].isFocused()) { return wins[i]; } } return null; },
+    relayout: function () {
+      var s = areaSize(), i, w, el;
+      for (i = 0; i < wins.length; i++) {
+        w = wins[i]; el = w.el;
+        if (w.state === 'max') { el.style.width = s.w + 'px'; el.style.height = s.h + 'px'; }
+        else {
+          el.style.left = U.clamp(el.offsetLeft, Math.min(0, 120 - el.offsetWidth), Math.max(0, s.w - 120)) + 'px';
+          el.style.top = U.clamp(el.offsetTop, 0, Math.max(0, s.h - TITLE_H)) + 'px';
+        }
+      }
+    },
+    closeAll: function () { var l = wins.slice(), i; for (i = 0; i < l.length; i++) { l[i].close(true); } }
+  };
+})(window);
+
+</script>
+<script>
+/* apps.js - application registry and launcher. A crash while starting an app only closes that app. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, U = PD.util;
+  var reg = {}, order = [];
+
+  function register(m) {
+    if (!m || !/^[a-z0-9\-]{2,40}$/.test(m.id)) { throw new Error('invalid app id'); }
+    m.perms = m.perms || [];
+    m.perms.forEach(function (p) { if (!PD.sec.PERMS.hasOwnProperty(p)) { throw new Error('unknown permission ' + p); } });
+    if (!reg[m.id]) { order.push(m.id); }
+    reg[m.id] = m;
+  }
+  function unregister(id) {
+    var i = order.indexOf(id);
+    if (i >= 0) { order.splice(i, 1); }
+    delete reg[id];
+  }
+  function list() {
+    return order.map(function (id) { return reg[id]; }).sort(function (a, b) {
+      return (a.order || 99) - (b.order || 99) || (a.name < b.name ? -1 : 1);
+    });
+  }
+  function running(id) { return PD.wm.list().filter(function (w) { return w.appId === id; }); }
+
+  function open(m, arg) {
+    var win = PD.wm.create({ title: m.name, icon: m.icon, appId: m.id, w: m.w, h: m.h, minW: m.minW, minH: m.minH });
+    var ctx = { win: win, body: win.body, api: PD.sec.createApi(m.id), arg: arg };
+    try {
+      if (m.external) { PD.sec.runExternal(m, ctx); } else { m.launch(ctx, arg); }
+    } catch (e) {
+      PD.log('error', 'app ' + m.id + ' failed to start: ' + e.message);
+      win.close(true);
+      if (PD.shell) { PD.shell.alert('App could not start', m.name + ' crashed while starting and was closed.\n\n' + e.message); }
+      return null;
+    }
+    return win;
+  }
+
+  function launch(id, arg) {
+    var m = reg[id], ex;
+    if (!m) { return null; }
+    ex = running(id);
+    if (m.singleton && ex.length) { ex[0].activate(); return ex[0]; }
+    if (m.external) { PD.sec.ensureGrants(m, function (ok) { if (ok) { open(m, arg); } }); return null; }
+    return open(m, arg);
+  }
+
+  /* external apps are stored as data: { id, name, perms, html } */
+  function validExternal(d) {
+    var i;
+    if (!d || typeof d !== 'object') { return 'invalid app'; }
+    if (typeof d.id !== 'string' || !/^[a-z0-9\-]{3,40}$/.test(d.id)) { return 'App id must be 3-40 characters: a-z, 0-9 and -.'; }
+    if (typeof d.name !== 'string' || !d.name || d.name.length > 40) { return 'Name must be 1-40 characters.'; }
+    if (!(d.perms instanceof Array)) { return 'invalid permissions'; }
+    for (i = 0; i < d.perms.length; i++) { if (!PD.sec.PERMS.hasOwnProperty(d.perms[i])) { return 'Unknown permission: ' + d.perms[i]; } }
+    if (typeof d.html !== 'string' || !d.html || d.html.length > 200000) { return 'App HTML must be 1-200000 characters.'; }
+    return null;
+  }
+  function toManifest(d) {
+    return { id: d.id, name: d.name, icon: 'app', external: true, builtin: false, desktop: true, singleton: true, perms: d.perms.slice(), html: d.html, w: 640, h: 460, order: 80 };
+  }
+
+  PD.apps = {
+    register: register,
+    unregister: unregister,
+    get: function (id) { return reg[id] || null; },
+    list: list,
+    running: running,
+    launch: launch,
+    validExternal: validExternal,
+    installed: function () { var l = PD.store.get('extapps', []); return l instanceof Array ? l : []; },
+    loadInstalled: function () {
+      PD.apps.installed().forEach(function (d) {
+        if (!validExternal(d) && !(reg[d.id] && reg[d.id].builtin)) { register(toManifest(d)); }
+        else { PD.log('warn', 'skipped invalid installed app'); }
+      });
+    },
+    install: function (d) {
+      var e = validExternal(d), l, i;
+      if (e) { throw new Error(e); }
+      if (reg[d.id] && reg[d.id].builtin) { throw new Error('That id is reserved.'); }
+      l = PD.apps.installed().filter(function (x) { return x.id !== d.id; });
+      l.push({ id: d.id, name: d.name, perms: d.perms.slice(), html: d.html });
+      if (!PD.store.set('extapps', l)) { throw new Error('Not enough browser storage to install this app.'); }
+      register(toManifest(d));
+      PD.emit('apps:change');
+    },
+    uninstall: function (id) {
+      var l = PD.apps.installed().filter(function (x) { return x.id !== id; });
+      running(id).forEach(function (w) { w.close(true); });
+      PD.store.set('extapps', l);
+      PD.sec.dropGrants(id);
+      try { PD.fs.remove('/AppData/' + id); } catch (e) { /* no data */ }
+      unregister(id);
+      PD.emit('apps:change');
+    }
+  };
+})(window);
+
+</script>
+<script>
+/* shell.js - desktop, icons, taskbar, start menu, context menus, dialogs, notifications, power actions. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, U = PD.util, E = PD.el;
+  var root, desktop, iconsEl, taskbar, tbWins, tbLaunch, clockEl, dateEl, netEl, safeEl, startEl, startBtn, startSearch, startList, startTiles;
+  var menuEl, toastsEl, modalEl, byeEl, themeStyle, selected = null, modalQueue = [], modalOpen = false, metaDown = false, metaOther = false;
+  var TB_H = 56, ICON_W = 100, ICON_H = 116;
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function open(id) { hideStart(); hideMenu(); return PD.apps.launch(id); }
+
+  /* ---------- theme ---------- */
+  function applyTheme() {
+    var acc = PD.settings.get('accent');
+    root.className = 'theme-' + PD.settings.get('theme') + ' wp-' + PD.settings.get('wallpaper') + (PD.safeMode ? ' safe' : '');
+    themeStyle.textContent =
+      '.win.focused{border-color:' + acc + '}' +
+      '.win.focused .win-bar{border-bottom-color:' + acc + '}' +
+      '#pd-root .btn.primary,#pd-root .btn.primary:hover,.tb-start:hover,.st-user:hover,.tab.on,.f-row.sel,.mi:hover,.st-item:hover,.st-item.first{background:' + acc + ';color:#fff}' +
+      '#pd-root .btn.danger,#pd-root .btn.danger:hover{background:#b4282d;color:#fff}' +
+      '.tb-win.active .tb-bar{background:' + acc + '}' +
+      '.input:focus,textarea:focus{border-color:' + acc + '}' +
+      '.icon.sel{border-color:' + acc + '}' +
+      '.sw.on{box-shadow:0 0 0 3px ' + acc + '}' +
+      '.accent{color:' + acc + '}';
+    if (safeEl) { safeEl.style.display = PD.safeMode ? 'block' : 'none'; }
+    tickClock();
+  }
+
+  /* ---------- clock + tray ---------- */
+  function tickClock() {
+    var d = new Date(), h = d.getHours(), p = U.pad2, t;
+    if (PD.settings.get('clock24')) { t = p(h) + ':' + p(d.getMinutes()); }
+    else { t = ((h % 12) || 12) + ':' + p(d.getMinutes()) + ' ' + (h < 12 ? 'AM' : 'PM'); }
+    clockEl.textContent = t;
+    dateEl.textContent = DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
+  }
+  function updateNet() {
+    var on = g.navigator.onLine !== false;
+    netEl.className = 'tray-ico' + (on ? '' : ' off');
+    netEl.title = on ? 'Network link: connected' : 'Network link: disconnected';
+  }
+
+  /* ---------- desktop icons ---------- */
+  function selectIcon(el) {
+    if (selected) { selected.classList.remove('sel'); }
+    selected = el;
+    if (el) { el.classList.add('sel'); }
+  }
+  function makeIcon(app) {
+    var el = E('div', { 'class': 'icon', tabindex: '0', 'data-app': app.id, title: app.name }, [PD.iconEl(app.icon, 'icon-img'), E('div', { 'class': 'icon-label', text: app.name })]);
+    el.addEventListener('click', function (e) {
+      selectIcon(el);
+      if (PD.settings.get('singleClick')) { open(app.id); }
+      e.stopPropagation();
+    }, false);
+    el.addEventListener('dblclick', function () { if (!PD.settings.get('singleClick')) { open(app.id); } }, false);
+    el.addEventListener('keydown', function (e) { if (e.keyCode === 13) { open(app.id); } }, false);
+    el.addEventListener('contextmenu', function (e) {
+      e.preventDefault(); e.stopPropagation(); selectIcon(el);
+      showMenu(e.clientX, e.clientY, [{ label: 'Open', cb: function () { open(app.id); } }]);
+    }, false);
+    return el;
+  }
+  function layoutIcons() {
+    var apps = PD.apps.list().filter(function (a) { return a.desktop; }), rows = Math.max(1, Math.floor((desktop.clientHeight - 16) / ICON_H)), i, el;
+    iconsEl.innerHTML = ''; selected = null;
+    for (i = 0; i < apps.length; i++) {
+      el = makeIcon(apps[i]);
+      el.style.left = (12 + Math.floor(i / rows) * ICON_W) + 'px';
+      el.style.top = (12 + (i % rows) * ICON_H) + 'px';
+      iconsEl.appendChild(el);
+    }
+  }
+
+  /* ---------- taskbar ---------- */
+  function renderTaskbar() {
+    var wins = PD.wm.list();
+    tbWins.innerHTML = '';
+    wins.forEach(function (w) {
+      var b = E('button', { 'class': 'tb-win' + (w.isFocused() ? ' active' : '') + (w.state === 'min' ? ' minimized' : ''), title: w.title, 'data-win': w.id }, [
+        PD.iconEl(w.icon, 'tb-ico'), E('span', { 'class': 'tb-text', text: w.title }), E('span', { 'class': 'tb-bar' })
+      ]);
+      b.addEventListener('click', function () { w.activate(); }, false);
+      tbWins.appendChild(b);
+    });
+  }
+
+  /* ---------- start menu ---------- */
+  function renderStart(filter) {
+    var apps = PD.apps.list(), f = (filter || '').toLowerCase(), shown = 0, first = true;
+    startList.innerHTML = '';
+    apps.forEach(function (a) {
+      var it;
+      if (f && a.name.toLowerCase().indexOf(f) < 0) { return; }
+      it = E('button', { 'class': 'st-item' + (f && first ? ' first' : ''), 'data-app': a.id }, [PD.iconEl(a.icon, 'st-ico'), E('span', { text: a.name })]);
+      it.addEventListener('click', function () { open(a.id); }, false);
+      startList.appendChild(it);
+      first = false; shown++;
+    });
+    if (!shown) { startList.appendChild(E('div', { 'class': 'muted pad', text: 'No apps match "' + filter + '".' })); }
+    startTiles.innerHTML = '';
+    apps.filter(function (a) { return a.pinned; }).forEach(function (a) {
+      var t = E('button', { 'class': 'tile', 'data-app': a.id }, [PD.iconEl(a.icon, 'tile-ico'), E('span', { text: a.name })]);
+      t.addEventListener('click', function () { open(a.id); }, false);
+      startTiles.appendChild(t);
+    });
+  }
+  function showStart() {
+    hideMenu();
+    startEl.classList.remove('hidden'); startBtn.classList.add('on');
+    startSearch.value = ''; renderStart('');
+    g.setTimeout(function () { startSearch.focus(); }, 0);
+  }
+  function hideStart() { startEl.classList.add('hidden'); startBtn.classList.remove('on'); }
+  function toggleStart() { if (startEl.classList.contains('hidden')) { showStart(); } else { hideStart(); } }
+
+  /* ---------- context menu ---------- */
+  function showMenu(x, y, items) {
+    menuEl.innerHTML = '';
+    items.forEach(function (it) {
+      var b;
+      if (it === '-') { menuEl.appendChild(E('div', { 'class': 'mi-sep' })); return; }
+      b = E('button', { 'class': 'mi', text: it.label, disabled: it.disabled ? 'disabled' : null });
+      b.addEventListener('click', function () { hideMenu(); if (it.cb) { it.cb(); } }, false);
+      menuEl.appendChild(b);
+    });
+    menuEl.classList.remove('hidden');
+    menuEl.style.left = U.clamp(x, 0, root.clientWidth - menuEl.offsetWidth - 4) + 'px';
+    menuEl.style.top = U.clamp(y, 0, root.clientHeight - menuEl.offsetHeight - TB_H) + 'px';
+  }
+  function hideMenu() { if (menuEl) { menuEl.classList.add('hidden'); } }
+
+  /* ---------- dialogs (own implementation: window.alert/prompt are unreliable on console browsers) ---------- */
+  function nextModal() {
+    var o = modalQueue.shift(), box, input = null, btns, done = false, cancelVal = null, primaryBtn = null;
+    if (!o) { modalOpen = false; modalEl.classList.add('hidden'); modalEl.innerHTML = ''; return; }
+    modalOpen = true;
+    modalEl.innerHTML = '';
+    btns = E('div', { 'class': 'dlg-btns' });
+    box = E('div', { 'class': 'dlg', role: 'alertdialog' }, [E('div', { 'class': 'dlg-title', text: o.title || '' })]);
+    if (o.text) { box.appendChild(E('div', { 'class': 'dlg-text', text: o.text })); }
+    if (o.input) {
+      if (o.input.label) { box.appendChild(E('div', { 'class': 'dlg-label', text: o.input.label })); }
+      input = E('input', { 'class': 'input dlg-input', type: 'text', value: o.input.value || '', maxlength: '120' });
+      box.appendChild(input);
+    }
+    function finish(val) {
+      if (done) { return; }
+      done = true;
+      nextModal();
+      if (o.onclose) { try { o.onclose(val); } catch (e) { PD.log('error', 'dialog callback: ' + e.message); } }
+    }
+    (o.buttons || [{ label: 'OK', primary: true, value: true }]).forEach(function (b) {
+      var el = E('button', { 'class': 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : ''), text: b.label });
+      if (b.cancel) { cancelVal = b.value; }
+      if (b.primary) { primaryBtn = el; }
+      el.addEventListener('click', function () { finish(o.input ? (b.cancel ? null : input.value) : b.value); }, false);
+      btns.appendChild(el);
+    });
+    box.appendChild(btns);
+    box.addEventListener('keydown', function (e) {
+      if (e.keyCode === 27) { e.stopPropagation(); finish(o.input ? null : cancelVal); }
+      else if (e.keyCode === 13 && primaryBtn && e.target.tagName !== 'BUTTON') { e.preventDefault(); primaryBtn.click(); }
+    }, false);
+    modalEl.appendChild(box);
+    modalEl.classList.remove('hidden');
+    g.setTimeout(function () { if (input) { input.focus(); input.select(); } else if (primaryBtn) { primaryBtn.focus(); } else { btns.firstChild.focus(); } }, 0);
+  }
+  function dialog(o) { modalQueue.push(o); if (!modalOpen) { nextModal(); } }
+  function alertBox(title, text, cb) { dialog({ title: title, text: text, buttons: [{ label: 'OK', primary: true, value: true }], onclose: cb }); }
+  function confirmBox(title, text, cb, opts) {
+    opts = opts || {};
+    dialog({ title: title, text: text, buttons: [{ label: opts.cancelLabel || 'Cancel', value: false, cancel: true }, { label: opts.okLabel || 'OK', value: true, primary: true, danger: !!opts.danger }], onclose: cb });
+  }
+  function promptBox(title, label, value, cb) {
+    dialog({ title: title, input: { label: label, value: value }, buttons: [{ label: 'Cancel', value: null, cancel: true }, { label: 'OK', value: true, primary: true }], onclose: cb });
+  }
+
+  /* ---------- notifications ---------- */
+  function notify(title, text) {
+    var t = E('div', { 'class': 'toast' }, [E('div', { 'class': 'toast-title', text: String(title).slice(0, 80) }), E('div', { 'class': 'toast-text', text: String(text || '').slice(0, 240) })]);
+    t.addEventListener('click', function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, false);
+    toastsEl.appendChild(t);
+    while (toastsEl.childNodes.length > 4) { toastsEl.removeChild(toastsEl.firstChild); }
+    g.setTimeout(function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, 4500);
+  }
+
+  /* ---------- power: flush everything, then restart or leave ---------- */
+  function safeExit(then) {
+    var dirty = PD.wm.list().filter(function (w) { return w.dirty; });
+    function go() {
+      PD.wm.closeAll();
+      PD.fs.flush();
+      PD.store.set('boot.pending', false);
+      then();
+    }
+    if (dirty.length) {
+      confirmBox('Unsaved changes', dirty.length + ' window(s) have unsaved changes. Leave anyway?', function (ok) { if (ok) { go(); } }, { okLabel: 'Leave anyway', danger: true });
+    } else { go(); }
+  }
+  function restartDesktop() { safeExit(function () { g.location.reload(); }); }
+  function exitDesktop() {
+    safeExit(function () {
+      hideStart();
+      byeEl.classList.remove('hidden');
+    });
+  }
+
+  /* ---------- build ---------- */
+  function build() {
+    var power, userBtn;
+    root = document.getElementById('pd-root');
+    root.innerHTML = '';
+    themeStyle = E('style', { id: 'pd-theme' });
+    document.getElementsByTagName('head')[0].appendChild(themeStyle);
+
+    desktop = E('div', { id: 'pd-desktop' });
+    iconsEl = E('div', { id: 'pd-icons' });
+    desktop.appendChild(iconsEl);
+
+    startBtn = E('button', { 'class': 'tb-start', title: 'Start', 'aria-label': 'Start', html: PD.icons.start });
+    tbLaunch = E('div', { 'class': 'tb-launch' });
+    tbWins = E('div', { 'class': 'tb-wins' });
+    clockEl = E('div', { 'class': 'clock-time' }); dateEl = E('div', { 'class': 'clock-date' });
+    netEl = E('span', { 'class': 'tray-ico', html: PD.icons.net });
+    safeEl = E('span', { 'class': 'safe-badge', text: 'SAFE MODE', title: 'Safe mode: default settings, user apps disabled' });
+    taskbar = E('div', { id: 'pd-taskbar' }, [startBtn, tbLaunch, tbWins, safeEl, E('div', { 'class': 'tray' }, [netEl, E('div', { 'class': 'clock' }, [clockEl, dateEl])])]);
+
+    startSearch = E('input', { 'class': 'input st-input', type: 'text', placeholder: 'Type to search apps', maxlength: '40' });
+    startList = E('div', { 'class': 'st-list' });
+    startTiles = E('div', { 'class': 'st-tiles' });
+    userBtn = E('button', { 'class': 'st-user' }, [PD.iconEl('user', 'st-uico'), E('span', { text: 'Guest' })]);
+    userBtn.addEventListener('click', function () { open('settings'); }, false);
+    power = E('button', { 'class': 'st-power', title: 'Power', 'aria-label': 'Power', html: PD.icons.power });
+    power.addEventListener('click', function (e) {
+      var r = power.getBoundingClientRect();
+      e.stopPropagation();
+      showMenu(r.left, r.top - 96, [{ label: 'Restart desktop', cb: restartDesktop }, { label: 'Exit desktop', cb: exitDesktop }]);
+    }, false);
+    startEl = E('div', { id: 'pd-start', 'class': 'hidden' }, [
+      E('div', { 'class': 'st-searchbar' }, [PD.iconEl('search', 'st-sico'), startSearch]),
+      E('div', { 'class': 'st-body' }, [
+        E('div', { 'class': 'st-col st-apps' }, [E('div', { 'class': 'st-h', text: 'All apps' }), startList]),
+        E('div', { 'class': 'st-col st-pinned' }, [E('div', { 'class': 'st-h', text: 'Pinned' }), startTiles])
+      ]),
+      E('div', { 'class': 'st-foot' }, [userBtn, power])
+    ]);
+
+    menuEl = E('div', { id: 'pd-menu', 'class': 'hidden' });
+    toastsEl = E('div', { id: 'pd-toasts' });
+    modalEl = E('div', { id: 'pd-modal', 'class': 'hidden' });
+    byeEl = E('div', { id: 'pd-bye', 'class': 'hidden' }, [
+      E('div', { 'class': 'bye-box' }, [
+        E('div', { 'class': 'bye-title', text: 'Desktop closed' }),
+        E('div', { 'class': 'bye-text', text: 'Your files and settings were saved.\nA web page cannot power off the console or switch operating systems.\nPress the PS button on your controller to go back to the PS4 home screen.' }),
+        E('button', { 'class': 'btn primary', text: 'Start desktop again', onclick: function () { g.location.reload(); } })
+      ])
+    ]);
+
+    [desktop, taskbar, startEl, menuEl, toastsEl, modalEl, byeEl].forEach(function (n) { root.appendChild(n); });
+
+    /* pinned launchers on the taskbar */
+    PD.apps.list().filter(function (a) { return a.taskbar; }).forEach(function (a) {
+      var b = E('button', { 'class': 'tb-pin', title: a.name, 'aria-label': a.name }, [PD.iconEl(a.icon, 'tb-ico')]);
+      b.addEventListener('click', function () { open(a.id); }, false);
+      tbLaunch.appendChild(b);
+    });
+
+    PD.wm.init(desktop);
+
+    /* events */
+    startBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleStart(); }, false);
+    startSearch.addEventListener('input', function () { renderStart(startSearch.value); }, false);
+    startSearch.addEventListener('keydown', function (e) {
+      if (e.keyCode === 13) { var f = startList.querySelector('.st-item'); if (f) { open(f.getAttribute('data-app')); } }
+      if (e.keyCode === 27) { hideStart(); }
+    }, false);
+    desktop.addEventListener('mousedown', function (e) {
+      if (e.target === desktop || e.target === iconsEl) { selectIcon(null); }
+    }, false);
+    desktop.addEventListener('contextmenu', function (e) {
+      if (e.target !== desktop && e.target !== iconsEl) { return; }
+      e.preventDefault();
+      showMenu(e.clientX, e.clientY, [
+        { label: 'Refresh', cb: function () { layoutIcons(); } },
+        { label: 'Open Files', cb: function () { open('files'); } },
+        '-',
+        { label: 'Personalize (Settings)', cb: function () { open('settings'); } }
+      ]);
+    }, false);
+    document.addEventListener('mousedown', function (e) {
+      if (!U.hasAncestorClass(e.target, 'pd-menu-keep', null) && !startEl.contains(e.target) && !startBtn.contains(e.target)) { hideStart(); }
+      if (!menuEl.contains(e.target)) { hideMenu(); }
+    }, false);
+    document.addEventListener('keydown', function (e) {
+      var w;
+      if (e.keyCode === 91 || e.keyCode === 93 || e.key === 'Meta') { metaDown = true; metaOther = false; return; }
+      if (metaDown) { metaOther = true; }
+      if (e.keyCode === 27) { hideStart(); hideMenu(); }
+      if (e.altKey && e.keyCode === 115) { w = PD.wm.focused(); if (w) { e.preventDefault(); w.close(); } }
+    }, false);
+    document.addEventListener('keyup', function (e) {
+      if ((e.keyCode === 91 || e.keyCode === 93 || e.key === 'Meta') && metaDown) {
+        metaDown = false;
+        if (!metaOther) { toggleStart(); }
+      }
+    }, false);
+    g.addEventListener('resize', function () { layoutIcons(); PD.wm.relayout(); }, false);
+    g.addEventListener('online', updateNet, false);
+    g.addEventListener('offline', updateNet, false);
+    g.addEventListener('beforeunload', function () { PD.fs.flush(); }, false);
+    PD.on('wm:change', renderTaskbar);
+    PD.on('settings:change', applyTheme);
+    PD.on('apps:change', function () { layoutIcons(); });
+
+    applyTheme(); layoutIcons(); renderTaskbar(); updateNet();
+    g.setInterval(tickClock, 5000);
+  }
+
+  PD.shell = {
+    build: build, open: open, notify: notify, dialog: dialog, alert: alertBox, confirm: confirmBox, prompt: promptBox,
+    menu: showMenu, hideMenu: hideMenu, showStart: showStart, hideStart: hideStart, toggleStart: toggleStart,
+    layoutIcons: layoutIcons, restart: restartDesktop, exit: exitDesktop, safeExit: safeExit
+  };
+})(window);
+
+</script>
+<script>
+/* Files - file manager for the virtual file system. All access goes through the permission-checked api. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, E = PD.el, U = PD.util;
+  var PLACES = [['Documents', '/Documents', 'folder'], ['Downloads', '/Downloads', 'folder'], ['Pictures', '/Pictures', 'folder'], ['System (read-only)', '/System', 'shield']];
+  var canImport = !!(g.FileReader && 'files' in document.createElement('input'));
+
+  PD.apps.register({
+    id: 'files', name: 'Files', icon: 'folder', builtin: true, desktop: true, pinned: true, taskbar: true, order: 1, w: 940, h: 600, minW: 560, minH: 320,
+    perms: ['fs.home', 'fs.system.read', 'notify'],
+    launch: function (ctx, arg) {
+      var api = ctx.api, win = ctx.win, cwd = (arg && arg.path) || '/Documents', sel = null, back = [], items = [];
+      var pathInput = E('input', { 'class': 'input', type: 'text', 'aria-label': 'Path', spellcheck: 'false' });
+      var list = E('div', { 'class': 'f-list', tabindex: '0' });
+      var status = E('div', { 'class': 'statusbar' });
+      var side = E('div', { 'class': 'f-side' });
+      var fileInput = canImport ? E('input', { type: 'file', multiple: 'multiple', 'class': 'hidden' }) : null;
+
+      function ib(icon, title, cb) { var b = E('button', { 'class': 'ibtn', title: title, 'aria-label': title, html: PD.icons[icon] }); b.addEventListener('click', cb, false); return b; }
+      function fail(e) { PD.shell.notify('Files', e && e.message ? e.message : String(e)); }
+      function join(dir, name) { return (dir === '/' ? '' : dir) + '/' + name; }
+
+      var bBack = ib('back', 'Back', function () { if (back.length) { go(back.pop(), true); } });
+      var bUp = ib('up', 'Up one folder', function () { go(PD.fs.parentOf(cwd)); });
+      var bRef = ib('reload', 'Refresh', function () { refresh(); });
+      var bNewDir = ib('newfolder', 'New folder', function () {
+        PD.shell.prompt('New folder', 'Folder name', 'New folder', function (v) {
+          var name;
+          if (v === null) { return; }
+          name = PD.fs.safeName(v);
+          if (!name) { return; }
+          try { api.fs.mkdir(join(cwd, name)); refresh(); } catch (e) { fail(e); }
+        });
+      });
+      var bNewFile = ib('newfile', 'New text file', function () {
+        PD.shell.prompt('New text file', 'File name', 'New file.txt', function (v) {
+          var name;
+          if (v === null) { return; }
+          name = PD.fs.safeName(v);
+          if (!name) { return; }
+          try { api.fs.write(join(cwd, name), ''); refresh(); select(join(cwd, name)); } catch (e) { fail(e); }
+        });
+      });
+      var bRename = ib('edit', 'Rename (F2)', function () { rename(); });
+      var bDel = ib('trash', 'Delete (Del)', function () { del(); });
+      var bImport = canImport ? ib('external', 'Import files from this device', function () { fileInput.click(); }) : null;
+
+      var bar = E('div', { 'class': 'toolbar' }, [bBack, bUp, bRef, pathInput, bNewDir, bNewFile, bRename, bDel, bImport]);
+
+      function select(p) { sel = p; paintSel(); updateButtons(); }
+      function paintSel() {
+        var rows = list.querySelectorAll('.f-row'), i;
+        for (i = 0; i < rows.length; i++) {
+          if (rows[i].getAttribute('data-path') === sel) { rows[i].classList.add('sel'); } else { rows[i].classList.remove('sel'); }
+        }
+      }
+      function updateButtons() {
+        var ro = PD.fs.readOnly(cwd);
+        bNewDir.disabled = ro; bNewFile.disabled = ro; bRename.disabled = ro || !sel; bDel.disabled = ro || !sel; bBack.disabled = !back.length;
+        bUp.disabled = cwd === '/';
+        if (bImport) { bImport.disabled = false; }
+      }
+      function openItem(it) {
+        if (it.type === 'dir') { go(it.path); }
+        else { PD.apps.launch('notes', { path: it.path }); }
+      }
+      function rename() {
+        var it = find(sel);
+        if (!it) { return; }
+        PD.shell.prompt('Rename', 'New name', it.name, function (v) {
+          var name;
+          if (v === null) { return; }
+          name = PD.fs.safeName(v);
+          if (!name || name === it.name) { return; }
+          try { api.fs.rename(it.path, join(cwd, name)); sel = join(cwd, name); refresh(); } catch (e) { fail(e); }
+        });
+      }
+      function del() {
+        var it = find(sel);
+        if (!it) { return; }
+        PD.shell.confirm('Delete', 'Delete "' + it.name + '"' + (it.type === 'dir' ? ' and everything inside it' : '') + '? This cannot be undone.', function (ok) {
+          if (!ok) { return; }
+          try { api.fs.remove(it.path); sel = null; refresh(); } catch (e) { fail(e); }
+        }, { okLabel: 'Delete', danger: true });
+      }
+      function find(p) { var i; for (i = 0; i < items.length; i++) { if (items[i].path === p) { return items[i]; } } return null; }
+
+      function go(p, fromBack) {
+        var norm = PD.fs.normalize(p), st;
+        try { st = api.fs.stat(norm); } catch (e) { pathInput.value = cwd; fail(e); return; }
+        if (st.type !== 'dir') { pathInput.value = cwd; fail(new Error('Not a folder: ' + norm)); return; }
+        if (!fromBack && norm !== cwd) { back.push(cwd); }
+        cwd = norm; sel = null; refresh();
+      }
+
+      function renderSide() {
+        side.innerHTML = '';
+        PLACES.forEach(function (pl) {
+          var b = E('button', { 'class': 'f-place' + (cwd === pl[1] || U.startsWith(cwd, pl[1] + '/') ? ' on' : '') }, [PD.iconEl(pl[2]), E('span', { text: pl[0] })]);
+          b.addEventListener('click', function () { go(pl[1]); }, false);
+          side.appendChild(b);
+        });
+      }
+
+      function refresh() {
+        var i, it, row, used;
+        try { items = api.fs.list(cwd); } catch (e) { fail(e); items = []; }
+        pathInput.value = cwd;
+        win.setTitle('Files - ' + (cwd === '/' ? '/' : PD.fs.nameOf(cwd)));
+        list.innerHTML = '';
+        list.appendChild(E('div', { 'class': 'f-head' }, [E('div', { 'class': 'f-c-name', text: 'Name' }), E('div', { 'class': 'f-c-size', text: 'Size' }), E('div', { 'class': 'f-c-date', text: 'Modified' })]));
+        if (!items.length) { list.appendChild(E('div', { 'class': 'f-empty', text: 'This folder is empty.' })); }
+        for (i = 0; i < items.length; i++) {
+          it = items[i];
+          row = E('div', { 'class': 'f-row', 'data-path': it.path, tabindex: '-1' }, [
+            E('div', { 'class': 'f-c-name' }, [PD.iconEl(it.type === 'dir' ? 'folder' : 'file'), E('span', { text: it.name })]),
+            E('div', { 'class': 'f-c-size', text: it.type === 'dir' ? '' : U.fmtBytes(it.size) }),
+            E('div', { 'class': 'f-c-date', text: it.mtime ? U.fmtDate(it.mtime) : '' })
+          ]);
+          row.addEventListener('click', (function (p) { return function () { select(p); list.focus(); }; })(it.path), false);
+          row.addEventListener('dblclick', (function (x) { return function () { openItem(x); }; })(it), false);
+          row.addEventListener('contextmenu', (function (x) {
+            return function (e) {
+              var ro = PD.fs.readOnly(cwd);
+              e.preventDefault(); e.stopPropagation(); select(x.path);
+              PD.shell.menu(e.clientX, e.clientY, [
+                { label: 'Open', cb: function () { openItem(x); } },
+                { label: 'Rename', cb: rename, disabled: ro },
+                { label: 'Delete', cb: del, disabled: ro }
+              ]);
+            };
+          })(it), false);
+          list.appendChild(row);
+        }
+        used = PD.fs.used();
+        status.textContent = items.length + ' item(s)' + (PD.fs.readOnly(cwd) ? '  |  read-only folder' : '') + '  |  virtual storage ' + U.fmtBytes(used) + ' of ' + U.fmtBytes(PD.fs.quota);
+        renderSide(); paintSel(); updateButtons();
+      }
+
+      pathInput.addEventListener('keydown', function (e) { if (e.keyCode === 13) { go(pathInput.value); list.focus(); } }, false);
+      list.addEventListener('keydown', function (e) {
+        var it = find(sel), idx;
+        if (e.keyCode === 13 && it) { openItem(it); }
+        else if (e.keyCode === 46 && !PD.fs.readOnly(cwd)) { del(); }
+        else if (e.keyCode === 113 && !PD.fs.readOnly(cwd)) { rename(); }
+        else if (e.keyCode === 8) { e.preventDefault(); go(PD.fs.parentOf(cwd)); }
+        else if ((e.keyCode === 38 || e.keyCode === 40) && items.length) {
+          idx = it ? items.indexOf(it) : -1;
+          idx = U.clamp(idx + (e.keyCode === 40 ? 1 : -1), 0, items.length - 1);
+          select(items[idx].path); e.preventDefault();
+        }
+      }, false);
+      list.addEventListener('contextmenu', function (e) {
+        var ro = PD.fs.readOnly(cwd);
+        e.preventDefault();
+        PD.shell.menu(e.clientX, e.clientY, [
+          { label: 'New folder', cb: function () { bNewDir.click(); }, disabled: ro },
+          { label: 'New text file', cb: function () { bNewFile.click(); }, disabled: ro },
+          '-',
+          { label: 'Refresh', cb: refresh }
+        ]);
+      }, false);
+
+      if (fileInput) {
+        fileInput.addEventListener('change', function () {
+          var files = fileInput.files, i, dest = PD.fs.readOnly(cwd) ? '/Downloads' : cwd;
+          function readOne(f) {
+            var r;
+            if (f.size > PD.fs.maxFile) { fail(new Error(f.name + ' is larger than ' + U.fmtBytes(PD.fs.maxFile) + ' and was skipped.')); return; }
+            r = new FileReader();
+            r.onload = function () {
+              var name = PD.fs.uniqueName(dest, PD.fs.safeName(f.name) || 'file');
+              try { api.fs.write(join(dest, name), String(r.result)); refresh(); PD.shell.notify('Files', 'Imported ' + name + ' into ' + dest); } catch (e) { fail(e); }
+            };
+            r.onerror = function () { fail(new Error('Could not read ' + f.name)); };
+            r.readAsText(f);
+          }
+          for (i = 0; i < files.length; i++) { readOne(files[i]); }
+          fileInput.value = '';
+        }, false);
+      }
+
+      ctx.body.appendChild(E('div', { 'class': 'fill' }, [bar, E('div', { 'class': 'f-main' }, [side, list]), status, fileInput]));
+      refresh();
+      list.focus();
+      PD.on('fs:error', fail);
+      win.onClose(function () { PD.off('fs:error', fail); });
+    }
+  });
+})(window);
+
+</script>
+<script>
+/* Notes - plain text editor that saves into the virtual file system. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, E = PD.el, U = PD.util;
+
+  PD.apps.register({
+    id: 'notes', name: 'Notes', icon: 'notes', builtin: true, desktop: true, pinned: true, order: 3, w: 720, h: 520, minW: 400, minH: 260,
+    perms: ['fs.home', 'notify'],
+    launch: function (ctx, arg) {
+      var api = ctx.api, win = ctx.win, path = (arg && arg.path) || null, saved = '';
+      var ta = E('textarea', { 'class': 'n-text', spellcheck: 'false', 'aria-label': 'Text' });
+      var status = E('div', { 'class': 'statusbar' });
+
+      function ib(icon, title, cb) { var b = E('button', { 'class': 'ibtn', title: title, 'aria-label': title, html: PD.icons[icon] }); b.addEventListener('click', cb, false); return b; }
+      function fail(e) { PD.shell.notify('Notes', e && e.message ? e.message : String(e)); }
+
+      function refreshTitle() {
+        win.dirty = ta.value !== saved;
+        win.setTitle((win.dirty ? '* ' : '') + (path ? PD.fs.nameOf(path) : 'Untitled') + ' - Notes');
+        status.textContent = (path || 'Not saved yet') + '  |  ' + ta.value.length + ' characters' + (win.dirty ? '  |  unsaved changes' : '');
+      }
+      function doSave(p) {
+        try { api.fs.write(p, ta.value); path = PD.fs.normalize(p); saved = ta.value; refreshTitle(); return true; } catch (e) { fail(e); return false; }
+      }
+      function save() { if (path) { doSave(path); } else { saveAs(); } }
+      function saveAs() {
+        PD.shell.prompt('Save as', 'Full path', path || '/Documents/Untitled.txt', function (v) {
+          var p;
+          if (v === null) { return; }
+          try { p = PD.fs.normalize(v); } catch (e) { fail(e); return; }
+          if (api.fs.exists && p !== path) {
+            var ex = false;
+            try { ex = api.fs.exists(p); } catch (e2) { fail(e2); return; }
+            if (ex) { PD.shell.confirm('Replace file?', p + ' already exists.', function (ok) { if (ok) { doSave(p); } }, { okLabel: 'Replace', danger: true }); return; }
+          }
+          doSave(p);
+        });
+      }
+      function newDoc() {
+        function reset() { path = null; saved = ''; ta.value = ''; refreshTitle(); ta.focus(); }
+        if (win.dirty) { PD.shell.confirm('Unsaved changes', 'Discard the current text?', function (ok) { if (ok) { reset(); } }, { okLabel: 'Discard', danger: true }); }
+        else { reset(); }
+      }
+
+      if (path) {
+        try { ta.value = api.fs.read(path); saved = ta.value; } catch (e) { fail(e); path = null; }
+      }
+      ctx.body.appendChild(E('div', { 'class': 'fill' }, [
+        E('div', { 'class': 'toolbar' }, [ib('newfile', 'New', newDoc), ib('save', 'Save (Ctrl+S)', save), E('button', { 'class': 'btn', text: 'Save as...', onclick: saveAs })]),
+        ta, status
+      ]));
+      ta.addEventListener('input', refreshTitle, false);
+      ta.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.keyCode === 83) { e.preventDefault(); save(); } }, false);
+      refreshTitle();
+      ta.focus();
+    }
+  });
+})(window);
+
+</script>
+<script>
+/* Browser - HTTPS-only address bar around a sandboxed iframe.
+ *
+ * What is real: address validation (HTTPS only, phishing checks, blocklist), iframe sandboxing,
+ * no referrer, no popups, no top-level navigation. What is NOT possible from a web page: a new
+ * rendering engine, TLS settings, or process isolation. The PS4's own browser engine still does the
+ * actual page loading and TLS. Many sites forbid being shown inside another page, which is why every
+ * page can also be opened in a normal PS4 browser tab. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, E = PD.el;
+  var QUICK = [['DuckDuckGo', 'https://duckduckgo.com/'], ['Wikipedia', 'https://en.wikipedia.org/'], ['OpenStreetMap', 'https://www.openstreetmap.org/'], ['Example page', 'https://example.com/']];
+
+  PD.apps.register({
+    id: 'browser', name: 'Browser', icon: 'browser', builtin: true, desktop: true, pinned: true, taskbar: true, order: 2, w: 1080, h: 680, minW: 520, minH: 320,
+    perms: ['net.https', 'notify'],
+    launch: function (ctx, arg) {
+      var api = ctx.api, win = ctx.win, stack = [], idx = -1, frame = null, current = '';
+      var addr = E('input', { 'class': 'input', type: 'text', 'aria-label': 'Address', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off', maxlength: '2000', placeholder: 'Search or type an HTTPS address' });
+      var lockEl = E('span', { 'class': 'b-lock hidden', html: PD.icons.lock, title: 'HTTPS connection' });
+      var view = E('div', { 'class': 'b-view' });
+      var note = E('div', { 'class': 'b-note hidden' });
+      var status = E('div', { 'class': 'statusbar', text: 'HTTPS only. Pages open inside a sandbox.' });
+      var home = E('div', { 'class': 'b-home' });
+      var errBox = E('div', { 'class': 'b-err hidden' });
+
+      function ib(icon, title, cb) { var b = E('button', { 'class': 'ibtn', title: title, 'aria-label': title, html: PD.icons[icon] }); b.addEventListener('click', cb, false); return b; }
+      var bBack = ib('back', 'Back', function () { if (idx > 0) { idx--; show(stack[idx]); } });
+      var bFwd = ib('forward', 'Forward', function () { if (idx < stack.length - 1) { idx++; show(stack[idx]); } });
+      var bReload = ib('reload', 'Reload', function () { if (current) { show(current); } });
+      var bHome = ib('home', 'Start page', function () { showHome(); });
+      var bExt = ib('external', 'Open in a normal PS4 browser tab', function () {
+        try { api.openUrl(current || addr.value); } catch (e) { PD.shell.notify('Browser', e.message); }
+      });
+
+      function buttons() { bBack.disabled = idx <= 0; bFwd.disabled = idx >= stack.length - 1; bExt.disabled = false; }
+
+      function showError(msg) { errBox.textContent = msg; errBox.classList.remove('hidden'); showHome(true); }
+
+      function showHome(keepError) {
+        if (frame) { frame.setAttribute('src', 'about:blank'); frame.parentNode.removeChild(frame); frame = null; }
+        home.classList.remove('hidden');
+        if (!keepError) { errBox.classList.add('hidden'); }
+        note.classList.add('hidden'); lockEl.classList.add('hidden');
+        current = ''; addr.value = ''; win.setTitle('Browser'); status.textContent = 'HTTPS only. Pages open inside a sandbox.';
+        buttons();
+      }
+
+      /* the sandbox: scripts and forms work, but the page cannot open popups, navigate this desktop,
+         read desktop storage, or use downloads. allow-same-origin only refers to the *framed site's*
+         own origin; validateUrl() refuses the desktop's own address so it can never escape. */
+      function makeFrame() {
+        var f = E('iframe', { 'class': 'b-frame', sandbox: 'allow-scripts allow-forms allow-same-origin', referrerpolicy: 'no-referrer', title: 'Web page' });
+        f.addEventListener('load', function () {
+          if (!current) { return; }
+          status.textContent = 'Loaded ' + current + '  |  if the page is blank, the site does not allow embedding: use the button on the right to open it in a PS4 browser tab.';
+        }, false);
+        return f;
+      }
+
+      function show(url) {
+        home.classList.add('hidden'); errBox.classList.add('hidden');
+        if (!frame) { frame = makeFrame(); view.appendChild(frame); }
+        current = url; addr.value = url;
+        lockEl.classList.remove('hidden');
+        note.textContent = 'Some sites refuse to be shown inside another page. If this page stays blank, use the "open in new tab" button.';
+        note.classList.remove('hidden');
+        status.textContent = 'Loading ' + url + ' ...';
+        win.setTitle(url.replace(/^https:\/\//, '').split('/')[0] + ' - Browser');
+        frame.setAttribute('src', url);
+        buttons();
+      }
+
+      function navigate(input) {
+        var v = PD.sec.validateUrl(input);
+        function go() {
+          if (idx < stack.length - 1) { stack = stack.slice(0, idx + 1); }
+          stack.push(v.url); idx = stack.length - 1;
+          show(v.url);
+        }
+        if (!v.ok) { showError(v.message); status.textContent = v.message; return; }
+        if (v.warn.indexOf('idn') >= 0) {
+          PD.shell.confirm('Look-alike address?', v.host + '\n\nThis address uses special characters that can imitate another website. Only continue if you trust it.', function (ok) { if (ok) { go(); } }, { okLabel: 'Continue', danger: true });
+          return;
+        }
+        if (v.warn.indexOf('upgraded') >= 0) { PD.shell.notify('Browser', 'http:// was upgraded to https://'); }
+        go();
+      }
+
+      home.appendChild(E('h1', { text: 'Browser' }));
+      home.appendChild(E('p', { text: 'Only secure (https) addresses are opened. Pages run inside a sandbox and cannot reach your files or the rest of the desktop.' }));
+      home.appendChild(errBox);
+      home.appendChild((function () {
+        var d = E('div', { 'class': 'b-links' });
+        QUICK.forEach(function (q) {
+          var b = E('button', { 'class': 'b-link', text: q[0] });
+          b.addEventListener('click', function () { navigate(q[1]); }, false);
+          d.appendChild(b);
+        });
+        return d;
+      })());
+      home.appendChild(E('p', { 'class': 'muted', text: 'Not every site can be shown here: many forbid being embedded. Use the "open in new tab" button for those. This browser uses the PS4 browser engine underneath, so its TLS and rendering are whatever your firmware provides.' }));
+      view.appendChild(home);
+
+      addr.addEventListener('keydown', function (e) { if (e.keyCode === 13) { navigate(addr.value); } }, false);
+      addr.addEventListener('focus', function () { try { addr.select(); } catch (e) { /* ignore */ } }, false);
+
+      ctx.body.appendChild(E('div', { 'class': 'fill' }, [
+        E('div', { 'class': 'toolbar' }, [bBack, bFwd, bReload, bHome, lockEl, addr, bExt]),
+        note, view, status
+      ]));
+      buttons();
+      if (arg && arg.url) { navigate(arg.url); }
+    }
+  });
+})(window);
+
+</script>
+<script>
+/* System Monitor.
+ *
+ * Honest scope: a web page cannot read CPU load, CPU temperature or real RAM use of the console.
+ * Those cards show "not available" unless an optional stats bridge (a small program running on the
+ * PS4 that serves JSON) is connected. The bridge *client* is implemented here and tested against a mock;
+ * the PS4-side bridge itself is not part of this project yet. Everything else shown is measured for real. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, E = PD.el, U = PD.util;
+  var started = new Date().getTime();
+
+  function num(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : null; }
+  function parseBridge(text) {
+    var d, out = {};
+    try { d = JSON.parse(text); } catch (e) { return null; }
+    if (!d || typeof d !== 'object') { return null; }
+    out.cpu = num(d.cpu_percent, 0, 100);
+    out.memUsed = num(d.mem_used_mb, 0, 1e6);
+    out.memTotal = num(d.mem_total_mb, 1, 1e6);
+    out.temp = num(d.temp_c, -20, 150);
+    return out;
+  }
+  PD.monitorParseBridge = parseBridge;
+
+  PD.apps.register({
+    id: 'monitor', name: 'System Monitor', icon: 'monitor', builtin: true, desktop: true, pinned: true, singleton: true, order: 4, w: 880, h: 780, minW: 560, minH: 360,
+    perms: ['sys.info'],
+    launch: function (ctx) {
+      var api = ctx.api, win = ctx.win, fpsHist = [], latHist = [], frames = 0, lastSec = new Date().getTime(), fps = null, running = true;
+      var lastTick = new Date().getTime(), lateness = [], bridge = null, bridgeTimer = null, bridgeInfo = 'not connected', xhr = null;
+      var cards = {}, wrap = E('div', { 'class': 'm-wrap' }), cardsEl = E('div', { 'class': 'm-cards' });
+      var cv1, cv2;
+
+      function card(key, label, wide) {
+        var v = E('div', { 'class': 'm-value', text: '-' }), n = E('div', { 'class': 'm-note' }), bar = E('div', { 'class': 'm-bar hidden' }, [E('div')]);
+        var c = E('div', { 'class': 'm-card' + (wide ? ' wide' : ''), 'data-key': key }, [E('div', { 'class': 'm-label', text: label }), v, n, bar]);
+        cards[key] = { el: c, v: v, n: n, bar: bar };
+        cardsEl.appendChild(c);
+        return c;
+      }
+      function set(key, value, note, pct) {
+        var c = cards[key];
+        c.v.textContent = value;
+        c.v.className = 'm-value' + (value === 'Not available' ? ' na' : '');
+        c.n.textContent = note || '';
+        if (pct === undefined || pct === null) { c.bar.classList.add('hidden'); }
+        else { c.bar.classList.remove('hidden'); c.bar.firstChild.style.width = U.clamp(pct, 0, 100) + '%'; }
+      }
+
+      card('cpu', 'CPU load'); card('temp', 'Temperature'); card('mem', 'Memory');
+      card('fps', 'Desktop frame rate', true); card('lat', 'UI responsiveness', true);
+      card('fsq', 'Virtual file storage'); card('store', 'Browser storage used'); card('net', 'Network link');
+      card('cores', 'Logical cores'); card('heap', 'Page memory (JS heap)'); card('up', 'Desktop uptime');
+
+      cv1 = E('canvas', { 'class': 'm-canvas', width: '400', height: '80' });
+      cv2 = E('canvas', { 'class': 'm-canvas', width: '400', height: '80' });
+      cards.fps.el.appendChild(cv1); cards.lat.el.appendChild(cv2);
+
+      var bridgeInput = E('input', { 'class': 'input', type: 'text', placeholder: 'http://<console-ip>:PORT/stats.json', value: PD.settings.get('bridgeUrl'), maxlength: '300', 'aria-label': 'Stats bridge URL' });
+      var bridgeStatus = E('div', { 'class': 'm-note', text: 'Status: not connected' });
+      var bConnect = E('button', { 'class': 'btn primary', text: 'Connect' });
+      var bridgeBox = E('div', { 'class': 'm-bridge' }, [
+        E('div', { 'class': 'm-label', text: 'Hardware stats bridge (optional)' }),
+        E('div', { 'class': 'm-note', text: 'CPU load, temperature and real RAM figures can only come from a helper program on the console that serves JSON: {"cpu_percent":..,"mem_used_mb":..,"mem_total_mb":..,"temp_c":..}. That helper is not included yet.' }),
+        E('div', { 'class': 'row' }, [bridgeInput, bConnect]), bridgeStatus
+      ]);
+
+      function draw(cv, data, max, color) {
+        var c = cv.getContext('2d'), w = cv.width, h = cv.height, i, x, y;
+        c.clearRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(128,140,160,.25)'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+        if (data.length < 2) { return; }
+        c.strokeStyle = color; c.lineWidth = 2; c.beginPath();
+        for (i = 0; i < data.length; i++) {
+          x = w - ((data.length - 1 - i) / 59) * w; y = h - 4 - U.clamp(data[i] / max, 0, 1) * (h - 8);   /* newest sample at the right edge */
+          if (i === 0) { c.moveTo(x, y); } else { c.lineTo(x, y); }
+        }
+        c.stroke();
+      }
+
+      function pollBridge() {
+        var url = bridge;
+        if (!url) { return; }
+        try {
+          xhr = new XMLHttpRequest();
+          xhr.open('GET', url, true);
+          xhr.timeout = 2500;
+          xhr.onload = function () {
+            var d = xhr.status === 200 ? parseBridge(xhr.responseText) : null;
+            if (!d) { bridgeInfo = 'bad response (HTTP ' + xhr.status + ')'; bridgeData = null; }
+            else { bridgeInfo = 'connected'; bridgeData = d; }
+            update();
+          };
+          xhr.onerror = xhr.ontimeout = function () {
+            bridgeInfo = 'cannot reach it' + (g.location.protocol === 'https:' && /^http:/i.test(url) ? ' (an https page cannot call an http address)' : '');
+            bridgeData = null; update();
+          };
+          xhr.send();
+        } catch (e) { bridgeInfo = 'error: ' + e.message; bridgeData = null; }
+      }
+      var bridgeData = null;
+
+      function connect() {
+        var u = bridgeInput.value.replace(/^\s+|\s+$/g, '');
+        if (bridgeTimer) { g.clearInterval(bridgeTimer); bridgeTimer = null; }
+        bridgeData = null;
+        if (!u) { bridge = null; PD.settings.set('bridgeUrl', ''); bridgeInfo = 'not connected'; update(); return; }
+        if (!/^https?:\/\/[^\s]+$/i.test(u)) { bridgeInfo = 'address must start with http:// or https://'; update(); return; }
+        bridge = u; PD.settings.set('bridgeUrl', u); bridgeInfo = 'connecting...';
+        pollBridge(); bridgeTimer = g.setInterval(pollBridge, 1500);
+        update();
+      }
+      bConnect.addEventListener('click', connect, false);
+
+      function update() {
+        var d = bridgeData, mem, up, conn, store, fsPct, heap, nav = g.navigator, perfMem = g.performance && g.performance.memory;
+        set('cpu', d && d.cpu !== null ? d.cpu.toFixed(0) + ' %' : 'Not available', d ? 'from the stats bridge' : 'A web page cannot read CPU load.', d && d.cpu !== null ? d.cpu : null);
+        set('temp', d && d.temp !== null ? d.temp.toFixed(1) + ' °C' : 'Not available', d ? 'from the stats bridge' : 'A web page cannot read temperature sensors.');
+        if (d && d.memUsed !== null && d.memTotal !== null) { set('mem', Math.round(d.memUsed) + ' / ' + Math.round(d.memTotal) + ' MB', 'from the stats bridge', d.memUsed / d.memTotal * 100); }
+        else { set('mem', 'Not available', 'Real RAM use needs the stats bridge.'); }
+        set('fps', fps === null ? 'measuring...' : fps + ' fps', 'Measured: how often this page can redraw. It drops when the console is busy, so it is a rough load hint, not CPU load.');
+        var lat = lateness.length ? Math.round(lateness.reduce(function (a, b) { return a + b; }, 0) / lateness.length) : 0;
+        set('lat', lat + ' ms', 'Measured: average timer delay (lower is better).');
+        fsPct = PD.fs.used() / PD.fs.quota * 100;
+        set('fsq', U.fmtBytes(PD.fs.used()), 'of ' + U.fmtBytes(PD.fs.quota) + ' virtual storage', fsPct);
+        store = PD.store.usedChars();
+        set('store', U.fmtBytes(store), PD.store.persistent ? 'saved in this browser' : 'session only: nothing is saved');
+        conn = nav.connection;
+        set('net', nav.onLine === false ? 'Offline' : 'Link up', 'The browser reports a network link' + (conn && conn.effectiveType ? ' (' + conn.effectiveType + ')' : '') + '. It cannot prove internet access.');
+        set('cores', nav.hardwareConcurrency ? String(nav.hardwareConcurrency) : 'Not available', nav.hardwareConcurrency ? 'reported by the browser' : 'This browser does not report it.');
+        heap = perfMem && perfMem.usedJSHeapSize ? perfMem.usedJSHeapSize : null;
+        set('heap', heap ? U.fmtBytes(heap) : 'Not available', heap ? 'JavaScript memory of this page' : 'This browser does not expose it.');
+        up = Math.floor((new Date().getTime() - started) / 1000);
+        set('up', Math.floor(up / 3600) + 'h ' + U.pad2(Math.floor(up / 60) % 60) + 'm ' + U.pad2(up % 60) + 's', 'since this desktop started');
+        bridgeStatus.textContent = 'Status: ' + bridgeInfo;
+        draw(cv1, fpsHist, 70, '#3ddc97'); draw(cv2, latHist, 100, '#f1cf6a');
+        api.sysInfo();   /* touches the permission gate on purpose: revoking sys.info is visible here */
+      }
+
+      /* real measurements */
+      function frame() {
+        if (!running) { return; }
+        frames++;
+        U.raf(frame);
+      }
+      var secTimer = g.setInterval(function () {
+        var now = new Date().getTime();
+        fps = Math.round(frames * 1000 / Math.max(1, now - lastSec)); frames = 0; lastSec = now;
+        fpsHist.push(fps); if (fpsHist.length > 60) { fpsHist.shift(); }
+        latHist.push(lateness.length ? lateness[lateness.length - 1] : 0); if (latHist.length > 60) { latHist.shift(); }
+        try { update(); } catch (e) { cards.cpu.n.textContent = 'Permission revoked: ' + e.message; }
+      }, 1000);
+      var latTimer = g.setInterval(function () {
+        var now = new Date().getTime();
+        lateness.push(Math.max(0, now - lastTick - 100)); if (lateness.length > 10) { lateness.shift(); }
+        lastTick = now;
+      }, 100);
+      U.raf(frame);
+
+      wrap.appendChild(cardsEl); wrap.appendChild(bridgeBox);
+      ctx.body.appendChild(wrap);
+      win.onClose(function () { running = false; g.clearInterval(secTimer); g.clearInterval(latTimer); if (bridgeTimer) { g.clearInterval(bridgeTimer); } if (xhr) { try { xhr.abort(); } catch (e) { /* ignore */ } } });
+      try { update(); } catch (e) { cards.cpu.n.textContent = e.message; }
+      if (bridgeInput.value) { connect(); }
+    }
+  });
+})(window);
+
+</script>
+<script>
+/* Settings - personalization, honest system status, app permissions, recovery. */
+(function (g) {
+  'use strict';
+  var PD = g.PD, E = PD.el, U = PD.util;
+  var ACCENTS = ['#2f81f7', '#16a085', '#e67e22', '#c0392b', '#8e44ad', '#d4a017'];
+
+  var STATUS = [
+    ['Desktop, windows, taskbar, start menu', 'ok', 'Implemented and tested.'],
+    ['File manager and notes', 'ok', 'Implemented. Works on a virtual file system stored in the browser, not on real PS4 storage.'],
+    ['Sandboxed apps with permissions', 'ok', 'Implemented. Installed apps run in an isolated frame and only get permissions you allow.'],
+    ['Browser', 'lim', 'HTTPS-only address bar around a sandboxed frame. Many sites refuse to be embedded; use "open in new tab". The PS4 engine does the real loading and TLS.'],
+    ['Keyboard and mouse', 'lim', 'Handled when the PS4 browser passes them through. Shortcuts: Esc, Alt+F4, Win key (if sent), Ctrl+S in Notes.'],
+    ['System monitor', 'lim', 'Frame rate, responsiveness, storage and uptime are measured. CPU load, temperature and RAM need a helper program on the console (not included).'],
+    ['Safe exit', 'lim', 'Saves everything and closes the desktop. Press the PS button to return to the PS4 home screen.'],
+    ['Launch through a PS4 payload', 'no', 'Not implemented. The desktop opens as a web page in the PS4 browser.'],
+    ['Wi-Fi settings', 'no', 'Not possible from a web page. The PS4 system manages the network.'],
+    ['Independent operating system', 'no', 'Not possible here. This runs inside the PS4 browser, on top of the normal system.']
+  ];
+  var TAG = { ok: ['ok', 'Works'], lim: ['lim', 'Limited'], no: ['no', 'Not available'] };
+
+  PD.apps.register({
+    id: 'settings', name: 'Settings', icon: 'settings', builtin: true, desktop: true, pinned: true, singleton: true, order: 5, w: 900, h: 640, minW: 560, minH: 340,
+    perms: ['notify'],
+    launch: function (ctx, arg) {
+      var win = ctx.win, cur = (arg && arg.tab) || 'look';
+      var tabs = [['look', 'Personalization'], ['system', 'System'], ['security', 'Apps & Security'], ['recovery', 'Recovery']];
+      var side = E('div', { 'class': 's-side' }), pane = E('div', { 'class': 's-pane' });
+
+      function row(label, desc, control) {
+        return E('div', { 'class': 's-row' }, [E('div', { 'class': 'l' }, [E('div', { text: label }), desc ? E('div', { 'class': 'd', text: desc }) : null]), control]);
+      }
+      function seg(opts, value, cb) {
+        var d = E('div', { 'class': 'seg' });
+        opts.forEach(function (o) {
+          var b = E('button', { 'class': 'btn' + (o[0] === value ? ' primary' : ''), text: o[1] });
+          b.addEventListener('click', function () { cb(o[0]); render(); }, false);
+          d.appendChild(b);
+        });
+        return d;
+      }
+      function note(msg) { PD.shell.notify('Settings', msg); }
+
+      /* ---------- Personalization ---------- */
+      function look() {
+        var s = PD.settings, sw = E('div');
+        if (PD.safeMode) { pane.appendChild(E('div', { 'class': 'b-note', text: 'Safe mode: changes made here are not saved.' })); }
+        ACCENTS.forEach(function (c) {
+          var b = E('button', { 'class': 'sw' + (s.get('accent') === c ? ' on' : ''), title: c, 'aria-label': 'Accent ' + c });
+          b.style.background = c;
+          b.addEventListener('click', function () { s.set('accent', c); render(); }, false);
+          sw.appendChild(b);
+        });
+        pane.appendChild(E('h2', { text: 'Personalization' }));
+        pane.appendChild(row('Theme', 'Light or dark windows and taskbar', seg([['dark', 'Dark'], ['light', 'Light']], s.get('theme'), function (v) { s.set('theme', v); })));
+        pane.appendChild(row('Accent colour', 'Used for selections and buttons', sw));
+        pane.appendChild(row('Wallpaper', null, seg([[0, 'Blue'], [1, 'Violet'], [2, 'Graphite']], s.get('wallpaper'), function (v) { s.set('wallpaper', v); })));
+        pane.appendChild(row('Clock', null, seg([[true, '24-hour'], [false, '12-hour']], s.get('clock24'), function (v) { s.set('clock24', v); })));
+        pane.appendChild(row('Open desktop icons with', PD.isPS4 ? 'Single click is easier with a controller pointer' : 'Double click is the usual choice with a mouse', seg([[false, 'Double click'], [true, 'Single click']], s.get('singleClick'), function (v) { s.set('singleClick', v); })));
+        pane.appendChild(row('Search engine', 'Used when you type words in the browser address bar', seg([['ddg', 'DuckDuckGo'], ['google', 'Google'], ['bing', 'Bing']], s.get('search'), function (v) { s.set('search', v); })));
+      }
+
+      /* ---------- System ---------- */
+      function system() {
+        var ua = g.navigator.userAgent || '', lines = PD.getLog().slice(-30).map(function (l) { return U.fmtDate(l.t) + ' ' + l.level.toUpperCase() + ' ' + l.msg; }).join('\n');
+        var tbl = E('table', { 'class': 'tbl' }, [E('tr', null, [E('th', { text: 'Feature' }), E('th', { text: 'Status' }), E('th', { text: 'Details' })])]);
+        STATUS.forEach(function (r) { tbl.appendChild(E('tr', null, [E('td', { text: r[0] }), E('td', null, [E('span', { 'class': 'tag ' + TAG[r[1]][0], text: TAG[r[1]][1] })]), E('td', { text: r[2] })])); });
+        pane.appendChild(E('h2', { text: 'System' }));
+        pane.appendChild(row('PS4 Desk version', null, E('span', { text: PD.version })));
+        pane.appendChild(row('Running on a PS4 browser', null, E('span', { text: PD.isPS4 ? 'Yes' : 'No (testing on another device)' })));
+        pane.appendChild(row('Screen', null, E('span', { text: g.screen.width + ' x ' + g.screen.height + ' (window ' + g.innerWidth + ' x ' + g.innerHeight + ')' })));
+        pane.appendChild(row('Saving files and settings', PD.store.persistent ? null : 'Browser storage is blocked: nothing survives leaving the page.', E('span', { text: PD.store.persistent ? 'Persistent' : 'Session only' })));
+        pane.appendChild(row('Virtual storage used', null, E('span', { text: U.fmtBytes(PD.fs.used()) + ' / ' + U.fmtBytes(PD.fs.quota) })));
+        pane.appendChild(E('h3', { text: 'What works and what does not' }));
+        pane.appendChild(tbl);
+        pane.appendChild(E('h3', { text: 'Browser identification' }));
+        pane.appendChild(E('pre', { text: ua }));
+        pane.appendChild(E('h3', { text: 'Event log' }));
+        pane.appendChild(E('pre', { text: lines || 'No events yet.' }));
+      }
+
+      /* ---------- Apps & Security ---------- */
+      function security() {
+        var apps = PD.apps.list(), tbl = E('table', { 'class': 'tbl' }, [E('tr', null, [E('th', { text: 'App' }), E('th', { text: 'Runs as' }), E('th', { text: 'Permissions (untick to revoke)' })])]);
+        var bl = E('textarea', { 'aria-label': 'Blocked sites', spellcheck: 'false', placeholder: 'one site per line, e.g. bad-site.example' });
+        bl.value = PD.sec.getBlocklist().join('\n');
+        pane.appendChild(E('h2', { text: 'Apps & Security' }));
+        pane.appendChild(row('HTTPS only', 'The browser upgrades http:// to https:// and blocks every other kind of address.', E('span', { 'class': 'tag ok', text: 'Always on' })));
+        pane.appendChild(row('Look-alike and credential tricks', 'Addresses with user@host or lookalike (international) characters are blocked or flagged.', E('span', { 'class': 'tag ok', text: 'Always on' })));
+        apps.forEach(function (a) {
+          var cell = E('td');
+          if (!a.perms.length) { cell.appendChild(E('span', { 'class': 'muted', text: 'none requested' })); }
+          a.perms.forEach(function (p) {
+            var cb = E('input', { type: 'checkbox', 'class': 'chk', 'aria-label': p }), lab = E('label', { 'class': 'd', style: 'display:block;margin:3px 0;font-size:13px' });
+            cb.checked = PD.sec.has(a.id, p);
+            cb.addEventListener('change', function () { PD.sec.setGrant(a.id, p, cb.checked); }, false);
+            lab.appendChild(cb); lab.appendChild(document.createTextNode(PD.sec.PERMS[p]));
+            cell.appendChild(lab);
+          });
+          tbl.appendChild(E('tr', null, [E('td', { text: a.name }), E('td', { text: a.external ? 'Sandboxed app' : 'Built-in' }), cell]));
+        });
+        pane.appendChild(E('h3', { text: 'App permissions' }));
+        pane.appendChild(tbl);
+
+        pane.appendChild(E('h3', { text: 'Blocked sites' }));
+        pane.appendChild(bl);
+        pane.appendChild(E('div', { 'class': 'pad' }, [E('button', { 'class': 'btn primary', text: 'Save blocklist', onclick: function () { var n = PD.sec.setBlocklist(bl.value.split(/\r?\n/)); bl.value = n.join('\n'); note(n.length + ' site(s) blocked.'); } })]));
+
+        installer();
+      }
+
+      function installer() {
+        var inst = PD.apps.installed(), box = E('div'), nameIn = E('input', { 'class': 'input', type: 'text', maxlength: '40', placeholder: 'App name' }), idIn = E('input', { 'class': 'input', type: 'text', maxlength: '40', placeholder: 'app-id (a-z, 0-9, -)' });
+        var html = E('textarea', { 'aria-label': 'App HTML', spellcheck: 'false', placeholder: '<h1>My app</h1><script>PDApp.call("ping",{},function(e,r){document.body.append(r)})<\/script>' }), perms = E('div'), checks = {};
+        Object.keys(PD.sec.PERMS).forEach(function (p) {
+          var cb = E('input', { type: 'checkbox', 'class': 'chk', 'aria-label': p }), lab = E('label', { style: 'display:inline-block;margin:4px 14px 4px 0;font-size:13px' });
+          checks[p] = cb; lab.appendChild(cb); lab.appendChild(document.createTextNode(p)); perms.appendChild(lab);
+        });
+        pane.appendChild(E('h3', { text: 'Installed apps' }));
+        if (!inst.length) { pane.appendChild(E('div', { 'class': 'muted pad', text: 'No apps installed.' })); }
+        inst.forEach(function (d) {
+          pane.appendChild(row(d.name, d.id + ' - asks for: ' + (d.perms.join(', ') || 'nothing'), E('button', { 'class': 'btn danger', text: 'Remove', onclick: function () {
+            PD.shell.confirm('Remove app', 'Remove "' + d.name + '" and its private data?', function (ok) { if (ok) { PD.apps.uninstall(d.id); render(); } }, { okLabel: 'Remove', danger: true });
+          } })));
+        });
+        pane.appendChild(E('h3', { text: 'Install an app' }));
+        pane.appendChild(E('div', { 'class': 'muted', text: 'Paste the HTML of an app. It runs in a sandbox: it cannot see the desktop, your files, cookies or storage, and can only use the permissions you tick (you are asked again when it first starts).', style: 'font-size:13px;margin-bottom:8px' }));
+        box.appendChild(nameIn); box.appendChild(E('div', { style: 'height:8px' })); box.appendChild(idIn); box.appendChild(E('div', { style: 'height:8px' }));
+        box.appendChild(E('div', { 'class': 'm-label', text: 'Permissions requested' })); box.appendChild(perms); box.appendChild(html);
+        box.appendChild(E('div', { 'class': 'pad' }, [E('button', { 'class': 'btn primary', text: 'Install', onclick: function () {
+          var want = [], p;
+          for (p in checks) { if (checks.hasOwnProperty(p) && checks[p].checked) { want.push(p); } }
+          try { PD.apps.install({ id: idIn.value.replace(/^\s+|\s+$/g, ''), name: nameIn.value.replace(/^\s+|\s+$/g, ''), perms: want, html: html.value }); note('Installed. It is on your desktop.'); render(); }
+          catch (e) { PD.shell.alert('Could not install', e.message); }
+        } })]));
+        pane.appendChild(box);
+      }
+
+      /* ---------- Recovery ---------- */
+      function recovery() {
+        var backup = E('textarea', { 'aria-label': 'Backup', spellcheck: 'false', placeholder: 'Backup text appears here. Paste a backup here to restore it.' });
+        pane.appendChild(E('h2', { text: 'Recovery' }));
+        pane.appendChild(E('p', { 'class': 'muted', text: 'Everything here only affects PS4 Desk. Nothing in this app can touch the PS4 system software.' }));
+        pane.appendChild(row('Reset settings', 'Look, clock, search and similar options go back to defaults. Files are kept.', E('button', { 'class': 'btn', text: 'Reset settings', onclick: function () { PD.settings.reset(); render(); note('Settings reset.'); } })));
+        pane.appendChild(row('Restart in safe mode', 'Default settings and no installed apps. Useful if something misbehaves.', E('button', { 'class': 'btn', text: 'Restart safely', onclick: function () { PD.shell.safeExit(function () { g.location.href = g.location.pathname + '?safe=1'; }); } })));
+        pane.appendChild(row('Erase all files', 'Empties Documents, Downloads, Pictures and app data.', E('button', { 'class': 'btn danger', text: 'Erase files', onclick: function () {
+          PD.shell.confirm('Erase all files?', 'This deletes every file you created in PS4 Desk.', function (ok) { if (ok) { PD.fs.reset(); note('Files erased.'); render(); } }, { okLabel: 'Erase', danger: true });
+        } })));
+        pane.appendChild(E('h3', { text: 'Backup and restore' }));
+        pane.appendChild(E('div', { 'class': 'pad' }, [
+          E('button', { 'class': 'btn', text: 'Create backup', onclick: function () {
+            backup.value = JSON.stringify({ v: 1, settings: PD.settings.all(), files: PD.fs.exportJSON(), apps: PD.apps.installed(), blocklist: PD.sec.getBlocklist() });
+            note('Backup created below. Copy it somewhere safe.');
+          } }), E('span', { text: ' ' }),
+          E('button', { 'class': 'btn', text: 'Restore from text', onclick: function () {
+            PD.shell.confirm('Restore backup?', 'Your current files will be replaced by the backup. Installed apps will need permissions again.', function (ok) {
+              var d, k;
+              if (!ok) { return; }
+              try {
+                d = JSON.parse(backup.value);
+                if (!d || d.v !== 1 || typeof d.files !== 'string') { throw new Error('This is not a PS4 Desk backup.'); }
+                PD.fs.importJSON(d.files);
+                if (d.settings && typeof d.settings === 'object') { for (k in d.settings) { if (d.settings.hasOwnProperty(k)) { PD.settings.set(k, d.settings[k]); } } }
+                if (d.blocklist instanceof Array) { PD.sec.setBlocklist(d.blocklist); }
+                if (d.apps instanceof Array) { d.apps.forEach(function (a) { try { PD.apps.install(a); } catch (e) { PD.log('warn', 'restore skipped an app: ' + e.message); } }); }
+                note('Backup restored.'); render();
+              } catch (e2) { PD.shell.alert('Could not restore', e2.message); }
+            }, { okLabel: 'Restore', danger: true });
+          } })
+        ]));
+        pane.appendChild(backup);
+      }
+
+      function render() {
+        var scroll = pane.scrollTop;
+        side.innerHTML = '';
+        tabs.forEach(function (t) {
+          var b = E('button', { 'class': 'tab' + (t[0] === cur ? ' on' : ''), text: t[1], 'data-tab': t[0] });
+          b.addEventListener('click', function () { cur = t[0]; render(); pane.scrollTop = 0; }, false);
+          side.appendChild(b);
+        });
+        pane.innerHTML = '';
+        if (cur === 'look') { look(); } else if (cur === 'system') { system(); } else if (cur === 'security') { security(); } else { recovery(); }
+        pane.scrollTop = scroll;
+      }
+
+      ctx.body.appendChild(E('div', { 'class': 'fill', style: 'flex-direction:row;-webkit-flex-direction:row' }, [side, pane]));
+      render();
+    }
+  });
+})(window);
+
+</script>
+<script>
+/* Sandbox Test - a deliberately "untrusted" external app. It tries things an app must NOT be able to do
+ * and checks the permission gate, so you can see the isolation working. Runs in the same sandbox
+ * as any installed app (iframe with sandbox="allow-scripts", no same-origin). */
+(function (g) {
+  'use strict';
+  var PD = g.PD;
+
+  var HTML = [
+    '<!doctype html><meta charset="utf-8"><style>',
+    'body{font:15px/1.5 Arial,sans-serif;margin:16px;background:#10141a;color:#dfe5ee}',
+    'h3{margin:0 0 4px}p{color:#9aa4b2;margin:0 0 12px}ul{list-style:none;padding:0;margin:0}',
+    'li{padding:6px 10px;margin:4px 0;border-radius:5px;background:#1a2029}',
+    'li.ok{border-left:4px solid #3ddc97}li.bad{border-left:4px solid #ff6b72;background:#2a1517}',
+    '#summary{margin-top:12px;font-weight:700}',
+    '</style>',
+    '<h3>Sandbox test</h3><p>This app tries to break out. Every line below should say PASS.</p>',
+    '<ul id="out"></ul><div id="summary"></div>',
+    '<script>',
+    '(function(){',
+    'var out=document.getElementById("out"),total=10,pass=0,count=0;',
+    'function line(ok,text){var li=document.createElement("li");li.className=ok?"ok":"bad";li.textContent=(ok?"PASS  ":"FAIL  ")+text;out.appendChild(li);count++;if(ok){pass++;}',
+    'if(count===total){document.getElementById("summary").textContent="RESULT: "+pass+"/"+total+" passed";}}',
+    'try{var x=window.parent.document.body;line(false,"could read the desktop page");}catch(e){line(true,"cannot read the desktop page");}',
+    'try{var s=window.localStorage;line(false,"could use browser storage");}catch(e2){line(true,"cannot use the desktop\'s browser storage");}',
+    'try{var c=document.cookie;line(false,"could read cookies");}catch(e3){line(true,"cannot read cookies");}',
+    'PDApp.call("fs.read",{path:"/Documents/Welcome.txt"},function(err){line(!!err&&err.code==="EPERM","reading Documents is denied (no permission)");});',
+    'PDApp.call("fs.read",{path:"/System/README.txt"},function(err){line(!!err&&err.code==="EPERM","reading System is denied (no permission)");});',
+    'PDApp.call("fs.list",{path:"/AppData"},function(err){line(!!err&&err.code==="EACCES","other apps\' private data is off limits");});',
+    'PDApp.call("fs.write",{path:"/AppData/sandbox-test/note.txt",data:"hello from the sandbox"},function(err){',
+    'line(!err,"can write to its own private folder");',
+    'PDApp.call("fs.read",{path:"/AppData/sandbox-test/note.txt"},function(e,r){line(!e&&r==="hello from the sandbox","can read its own file back");});});',
+    'PDApp.call("notify",{title:"Hello",text:"This came from the sandbox app."},function(err){line(!err,"notification works (permission granted)");});',
+    'PDApp.call("sys.info",{},function(err){line(!!err&&err.code==="EPERM","system info is denied (not granted)");});',
+    '})();',
+    '<\/script>'
+  ].join('\n');
+
+  PD.apps.register({
+    id: 'sandbox-test', name: 'Sandbox Test', icon: 'shield', external: true, builtin: false, desktop: true, singleton: true, order: 60,
+    perms: ['notify'], html: HTML, w: 640, h: 620
+  });
+})(window);
+
+</script>
+<script>
+/* boot.js - start-up sequence and recovery.
+ * A "boot.pending" flag is set before the desktop starts and cleared a few seconds after it is up.
+ * If the flag is still set on the next start, the last start did not finish: offer Safe Mode. */
+(function (g) {
+  'use strict';
+  var PD = g.PD;
+
+  function errorHandler(msg, src, line) {
+    PD.log('error', String(msg) + (line ? ' (line ' + line + ')' : ''));
+    return false;
+  }
+
+  function removeSplash() {
+    var splash = document.getElementById('pd-splash');
+    if (splash && splash.parentNode) { splash.parentNode.removeChild(splash); }
+  }
+  function markStable() { g.setTimeout(function () { PD.store.set('boot.pending', false); }, 3000); }
+
+  function startNormal(safe) {
+    PD.settings.load(safe);
+    PD.fs.load();
+    PD.sec.load();
+    if (!safe) { PD.apps.loadInstalled(); }
+    PD.shell.build();
+    removeSplash();
+    PD.log('info', 'desktop started' + (safe ? ' in safe mode' : ''));
+    if (!PD.store.persistent) {
+      PD.shell.notify('Storage is session-only', 'This browser blocks saving, so files and settings will be lost when you leave.');
+    }
+    markStable();
+  }
+
+  /* The last start did not finish. Show the desktop in safe mode underneath and ask what to do. */
+  function startWithRecovery() {
+    PD.settings.load(true);
+    PD.fs.load();
+    PD.sec.load();
+    PD.shell.build();
+    removeSplash();
+    PD.shell.dialog({
+      title: 'The desktop did not close properly last time',
+      text: 'Choose how to start:\n\n• Start normally: keep everything as it is.\n• Safe mode: default look and settings, installed apps turned off. Your files are kept.\n• Reset everything: erase files, settings and installed apps.',
+      buttons: [
+        { label: 'Reset everything', value: 'reset', danger: true },
+        { label: 'Safe mode', value: 'safe' },
+        { label: 'Start normally', value: 'normal', primary: true }
+      ],
+      onclose: function (v) {
+        if (v === 'reset') {
+          PD.shell.confirm('Erase everything?', 'This deletes all files, settings and installed apps in PS4 Desk. It does not touch the PS4 itself.', function (ok) {
+            if (ok) { PD.fs.discard(); PD.store.clearAll(); g.location.reload(); } else { startWithRecovery(); }
+          }, { okLabel: 'Erase', danger: true });
+          return;
+        }
+        if (v === 'safe') {
+          PD.shell.notify('Safe mode', 'Default settings are active. Installed apps are off.');
+        } else {
+          PD.settings.load(false);
+          PD.apps.loadInstalled();
+          PD.shell.layoutIcons();
+          PD.emit('settings:change', { key: '*', value: null });
+        }
+        PD.log('info', 'recovery choice: ' + v);
+        markStable();
+      }
+    });
+  }
+
+  PD.boot = function () {
+    var safeParam = /[?&]safe=1/.test(g.location.search), pending = PD.store.get('boot.pending', false) === true;
+    g.onerror = errorHandler;
+    PD.store.set('boot.pending', true);
+    if (pending && !safeParam) { startWithRecovery(); return; }
+    startNormal(safeParam);
+  };
+
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', PD.boot, false); }
+  else { PD.boot(); }
+})(window);
+
+</script>
+</body>
+</html>
